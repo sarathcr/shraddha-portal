@@ -1,4 +1,6 @@
+import { MODULE_IDS } from '@/core/permissions/moduleIds'
 import type { Permission } from '@/core/permissions/permission.types'
+import type { ModuleId } from '@/core/permissions/moduleIds'
 import router from '@/core/router'
 import { useSidebarStore } from '@/core/sidebar/sidebarStore'
 
@@ -9,10 +11,161 @@ export interface MenuItem {
   class?: string
   expandIconPosition?: 'right' | 'left'
   items?: MenuItem[]
-  module?: string
+  moduleId?: ModuleId
   permission?: Permission
   to?: string
 }
+
+type NavigateFn = (path: string) => Promise<void>
+
+const createEventsItem = (navigate: NavigateFn): MenuItem => ({
+  label: 'Events',
+  icon: 'pi pi-calendar',
+  moduleId: MODULE_IDS.Events,
+  permission: 'READ',
+  to: '/events',
+  command: () => navigate('/events'),
+})
+
+/** A sub-page maps to the exact backend module that controls it. */
+const subPageLink = (
+  navigate: NavigateFn,
+  label: string,
+  icon: string,
+  moduleId: ModuleId,
+  path: string,
+): MenuItem => ({
+  label,
+  icon,
+  moduleId,
+  permission: 'READ',
+  to: path,
+  command: () => navigate(path),
+})
+
+const financeLink = subPageLink
+const settingsLink = subPageLink
+
+const createFinanceItem = (navigate: NavigateFn): MenuItem => ({
+  label: 'Finance',
+  icon: 'pi pi-money-bill',
+  expandIconPosition: 'right',
+  moduleId: MODULE_IDS.Finance,
+  permission: 'READ',
+  to: '/admin/finance',
+  items: [
+    financeLink(
+      navigate,
+      'Fund Groups',
+      'pi pi-users',
+      MODULE_IDS.FundGroups,
+      '/admin/finance/fund-groups',
+    ),
+    financeLink(
+      navigate,
+      'Fund Collections',
+      'pi pi-wallet',
+      MODULE_IDS.FundCollection,
+      '/admin/finance/fund-collection',
+    ),
+  ],
+})
+
+const createSettingsItem = (navigate: NavigateFn): MenuItem => ({
+  label: 'Settings',
+  icon: 'pi pi-cog',
+  moduleId: MODULE_IDS.Settings,
+  permission: 'READ',
+  expandIconPosition: 'right',
+  items: [
+    {
+      label: 'Roles And Access',
+      icon: 'pi pi-shield',
+      moduleId: MODULE_IDS.RolesAndAccess,
+      permission: 'READ',
+      to: '/roles',
+      command: () => navigate('/roles'),
+    },
+    settingsLink(
+      navigate,
+      'Event Types',
+      'pi pi-calendar',
+      MODULE_IDS.EventTypes,
+      '/settings/event-types',
+    ),
+    settingsLink(
+      navigate,
+      'Request Types',
+      'pi pi-list',
+      MODULE_IDS.RequestTypes,
+      '/settings/request-types',
+    ),
+    settingsLink(
+      navigate,
+      'General',
+      'pi pi-sliders-h',
+      MODULE_IDS.GeneralSettings,
+      '/settings/general',
+    ),
+  ],
+})
+
+const createMainItems = (navigate: NavigateFn): MenuItem[] => [
+  {
+    label: 'Dashboard',
+    icon: 'pi pi-home',
+    moduleId: MODULE_IDS.Dashboard,
+    permission: 'READ',
+    to: '/dashboard',
+    command: () => navigate('/dashboard'),
+  },
+  createEventsItem(navigate),
+  {
+    label: 'Committee',
+    icon: 'pi pi-users',
+    moduleId: MODULE_IDS.Committee,
+    permission: 'READ',
+    to: '/committee',
+    command: () => navigate('/committee'),
+  },
+  {
+    label: 'Requests',
+    icon: 'pi pi-file-edit',
+    moduleId: MODULE_IDS.Requests,
+    permission: 'READ',
+    to: '/requests',
+    command: () => navigate('/requests'),
+  },
+  {
+    label: 'Approvals',
+    icon: 'pi pi-check-circle',
+    moduleId: MODULE_IDS.Approvals,
+    permission: 'READ',
+    to: '/approvals',
+    command: () => navigate('/approvals'),
+  },
+]
+
+const createAdminItems = (navigate: NavigateFn): MenuItem[] => [
+  createFinanceItem(navigate),
+  {
+    label: 'Feedbacks',
+    icon: 'pi pi-comments',
+    moduleId: MODULE_IDS.Feedbacks,
+    permission: 'READ',
+    to: '/admin/feedbacks',
+    command: () => navigate('/admin/feedbacks'),
+  },
+  {
+    label: 'Meeting Minutes',
+    icon: 'pi pi-file-word',
+    moduleId: MODULE_IDS.MeetingMinutes,
+    permission: 'READ',
+    to: '/admin/meeting-minutes',
+    command: () => navigate('/admin/meeting-minutes'),
+  },
+  createSettingsItem(navigate),
+]
 
 export const createMenuItems = (isModal: () => boolean): MenuItem[] => {
   const sidebarStore = useSidebarStore()
@@ -24,136 +177,5 @@ export const createMenuItems = (isModal: () => boolean): MenuItem[] => {
     }
   }
 
-  return [
-    {
-      label: 'Dashboard',
-      icon: 'pi pi-home',
-      module: 'Dashboard',
-      permission: 'READ',
-      to: '/admin/dashboard',
-      command: () => navigate('/admin/dashboard'),
-    },
-    {
-      label: 'Roles And Access',
-      icon: 'pi pi-shield',
-      module: 'RolesAndAccess',
-      permission: 'READ',
-      to: '/admin/roles',
-      command: () => navigate('/admin/roles'),
-    },
-    {
-      label: 'Events',
-      icon: 'pi pi-calendar',
-      module: 'Events',
-      permission: 'READ',
-      to: '/admin/events',
-      command: () => navigate('/admin/events'),
-    },
-    {
-      label: 'Committee',
-      icon: 'pi pi-users',
-      module: 'Committee',
-      permission: 'READ',
-      to: '/admin/committe',
-      command: () => navigate('/admin/committe'),
-    },
-    {
-      label: 'Approvals',
-      icon: 'pi pi-search',
-      module: 'Approvals',
-      permission: 'READ',
-      to: '/admin/approvals',
-    },
-    {
-      label: 'Finance',
-      icon: 'pi pi-money-bill',
-      expandIconPosition: 'right',
-      module: 'Finance',
-      permission: 'READ',
-      to: '/admin/finance',
-      items: [
-        {
-          label: 'Fund Collection',
-          icon: 'pi pi-wallet',
-          module: 'Finance',
-          permission: 'READ',
-          to: '/admin/finance/fund-collection',
-          command: () => navigate('/admin/finance/fund-collection'),
-        },
-        {
-          label: 'Expenses',
-          icon: 'pi pi-money-bill',
-          module: 'Finance',
-          permission: 'READ',
-          to: '/admin/finance/expenses',
-          command: () => navigate('/admin/finance/expenses'),
-        },
-        {
-          label: 'Balance Sheet',
-          icon: 'pi pi-chart-bar',
-          module: 'Finance',
-          permission: 'READ',
-          to: '/admin/finance/balance-sheet',
-          command: () => navigate('/admin/finance/balance-sheet'),
-        },
-        {
-          label: 'Bills And Uploads',
-          icon: 'pi pi-file-o',
-          module: 'Finance',
-          permission: 'READ',
-          to: '/admin/finance/bills-uploads',
-          command: () => navigate('/admin/finance/bills-uploads'),
-        },
-      ],
-    },
-    {
-      label: 'Birthday Gifts',
-      icon: 'pi pi-gift',
-      module: 'BirthdayGifts',
-      permission: 'READ',
-      to: '/admin/birthday-gifts',
-    },
-    {
-      label: 'Charity',
-      icon: 'pi pi-heart',
-      module: 'Charity',
-      permission: 'READ',
-      to: '/admin/charity',
-    },
-    {
-      label: 'Tournaments',
-      icon: 'pi pi-trophy',
-      module: 'Tournaments',
-      permission: 'READ',
-      to: '/admin/tournaments',
-    },
-    {
-      label: 'Feedbacks',
-      icon: 'pi pi-comments',
-      module: 'Feedbacks',
-      permission: 'READ',
-      to: '/admin/feedbacks',
-    },
-    {
-      label: 'Meeting Minutes',
-      icon: 'pi pi-file-word',
-      module: 'MeetingMinutes',
-      permission: 'READ',
-      to: '/admin/meeting-minutes',
-    },
-    {
-      label: 'Settings',
-      icon: 'pi pi-cog',
-      module: 'Settings',
-      permission: 'READ',
-      expandIconPosition: 'right',
-      items: [
-        {
-          label: 'Event Types',
-          icon: 'pi pi-calendar',
-          command: () => navigate('/admin/settings/event-types'),
-        },
-      ],
-    },
-  ]
+  return [...createMainItems(navigate), ...createAdminItems(navigate)]
 }

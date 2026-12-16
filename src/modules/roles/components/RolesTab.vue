@@ -1,89 +1,102 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
-import BaseTable from '@/shared/components/BaseTable.vue'
-import AppButton from '@/shared/components/AppButton.vue'
-import ActionButton from '@/shared/components/ActionButton.vue'
-import ConfirmDialog from '@/shared/components/ConfirmDialog.vue'
+import { MODULE_IDS } from '@/core/permissions/moduleIds'
+import { onMounted, ref, watch } from 'vue'
+import {
+  AppButton,
+  AppDialog,
+  ConfirmDialog,
+  DialogFooter,
+  HistoryDrawer,
+  NoData,
+  RoleAccordionSkeleton,
+} from '@/shared/components'
 import RoleForm from './RoleForm.vue'
+import RoleAccordionItem from './RoleAccordionItem.vue'
 import { useRoles } from '@/modules/roles/composables/useRole'
 import type { Role } from '@/modules/roles/types/role.types'
-import type { RowData } from '@/shared/types/baseTable.model'
-import { useValidation } from '@/shared/composables/useValidation'
-import ToggleSwitch from 'primevue/toggleswitch'
-import { roleSchema } from '@/modules/roles/schemas/roleSchema'
-import * as yup from 'yup'
-import { useToast } from 'primevue/usetoast'
-import isEqual from 'lodash/isEqual'
 import { useHistory } from '@/shared/composables/useHistory'
-import HistoryDrawer from '@/shared/components/HistoryDrawer.vue'
-import DialogFooter from '@/shared/components/DialogFooter.vue'
-import { usePermissionStore } from '@/core/permissions/permissionStore'
 import { useModulePermissions } from '@/shared/composables/useModulePermissions'
+import { usePermissionStore } from '@/core/permissions/permissionStore'
+import { useRolePermissionsDraft } from '../composables/useRolePermissionsDraft'
+import { useRoleInactivationConfirm } from '../composables/useRoleInactivationConfirm'
 
-const MODULE_NAME: string = 'RolesAndAccess'
 const {
   canCreate,
   canUpdate,
   canDelete,
   canRead: canViewHistory,
-} = useModulePermissions(MODULE_NAME)
+} = useModulePermissions(MODULE_IDS.RolesAndAccess)
 
 const {
   roles,
-  editingRows,
-  statusOptions,
   isLoading,
   createRole,
   editRole,
   deleteRole,
   onStatusToggle,
   totalRecords,
+  pageNumber,
   pageSize,
   onLazyLoad,
 } = useRoles()
 
-const { resetValidation, isSaveDisabled } = useValidation()
-
 const roleFormDialogVisible = ref(false)
 const roleFormRef = ref<InstanceType<typeof RoleForm> | null>(null)
-const originalRole = ref<Role | null>(null)
+const isSavingRole = ref(false)
 const editableRole = ref<Role | null>(null)
 const deleteDialogVisible = ref(false)
+const isDeletingRole = ref(false)
 const roleToDelete = ref<Role | null>(null)
-const { historyDrawerVisible, historyData, loadHistory } = useHistory()
-const toast = useToast()
-const permissionStore = usePermissionStore()
-
 const dialogHeader = ref('Create Role')
+const expandedRoleIds = ref<string[]>([])
+const permissionStore = usePermissionStore()
+const {
+  historyDrawerVisible,
+  historyData,
+  loading: historyLoading,
+  error: historyError,
+  historySubject,
+  loadHistory,
+} = useHistory()
 
-const formatModulePermissions = (modulePermissions: Role['modulePermissions']): string[] => {
-  if (!modulePermissions || modulePermissions.length === 0) {
-    return ['No Permissions']
-  }
+const {
+  savingPermissionsRoleId,
+  getRolePermissionModules,
+  permissionsChanged,
+  setRoleModulePermissions,
+  initializePermissionDraft,
+  saveRolePermissions,
+} = useRolePermissionsDraft(editRole, canUpdate)
 
-  const map = permissionStore.moduleIdToNameMap
+const {
+  inactivationDialogVisible,
+  inactivationMessage,
+  isInactivating,
+  requestStatusChange,
+  confirmInactivation,
+  cancelInactivation,
+} = useRoleInactivationConfirm(onStatusToggle)
 
-  return modulePermissions
-    .map((mp) => {
-      const moduleIdKey = String(mp.moduleId)
-      const moduleName = map[moduleIdKey] || (mp as any).moduleName || `Module ID ${mp.moduleId}`
-      const permissionsList = (mp.permissions || []).join(', ')
-      return `${moduleName}: ${permissionsList}`
-    })
-    .filter((item) => item !== null)
+const loadRolePage = (page: number): void => {
+  void onLazyLoad({
+    first: (page - 1) * pageSize.value,
+    rows: pageSize.value,
+    filters: undefined,
+    sortField: null,
+    sortOrder: null,
+  })
 }
 
-watch(
-  [roleFormDialogVisible, deleteDialogVisible],
-  ([isRoleFormVisible, isDeleteDialogVisible]) => {
-    if (isRoleFormVisible || isDeleteDialogVisible) {
-      document.body.classList.add('no-scroll')
-    } else {
-      document.body.classList.remove('no-scroll')
-    }
-  },
-)
+const toggleRoleExpanded = async (id: string): Promise<void> => {
+  if (expandedRoleIds.value.includes(id)) {
+    expandedRoleIds.value = expandedRoleIds.value.filter((current) => current !== id)
+    return
+  }
+  await permissionStore.fetchAvailableModules(true)
+  const role = roles.value.find((item) => item.id === id)
+  if (role) initializePermissionDraft(role)
+  expandedRoleIds.value = [...expandedRoleIds.value, id]
+}
 
 const onAddNewRole = (): void => {
   dialogHeader.value = 'Create Role'
@@ -92,155 +105,86 @@ const onAddNewRole = (): void => {
 }
 
 const handleRoleFormSubmit = async (payload: Role): Promise<void> => {
-  let success = false
-  if (payload.id) {
-    await editRole(payload)
-    success = true
-  } else {
-    success = await createRole(payload)
-  }
-  if (success) {
-    roleFormDialogVisible.value = false
+  if (isSavingRole.value) return
+  isSavingRole.value = true
+  try {
+    const success = payload.id ? await editRole(payload) : await createRole(payload)
+    if (success) roleFormDialogVisible.value = false
+  } finally {
+    isSavingRole.value = false
   }
 }
 
 const handleRoleFormCancel = (): void => {
   roleFormDialogVisible.value = false
-  editingRows.value = []
   editableRole.value = null
 }
 
-const onEditRole = (row: RowData): void => {
-  if (editingRows.value.length) {
-    onCancelEdit()
-  }
-
-  dialogHeader.value = `Edit Role: ${row.roleName}`
-  editableRole.value = JSON.parse(JSON.stringify(row)) as Role
+const onEditRole = (role: Role): void => {
+  dialogHeader.value = `Edit Role: ${role.roleName}`
+  editableRole.value = JSON.parse(JSON.stringify(role)) as Role
   roleFormDialogVisible.value = true
 }
 
-const onSaveRole = async (newData: RowData): Promise<void> => {
-  if (!editableRole.value || !originalRole.value) return
-
-  const payload: Role = {
-    ...originalRole.value,
-    ...(newData as Role),
-    modulePermissions: originalRole.value.modulePermissions,
-    isActive: editableRole.value.isActive,
-  }
-
-  const originalDataToCompare = {
-    roleName: originalRole.value.roleName,
-    description: originalRole.value.description,
-    isActive: originalRole.value.isActive,
-  }
-
-  const newDataToCompare = {
-    roleName: payload.roleName,
-    description: payload.description,
-    isActive: payload.isActive,
-  }
-
-  if (isEqual(originalDataToCompare, newDataToCompare)) {
-    toast.add({
-      severity: 'info',
-      summary: 'No Changes',
-      detail: 'No modifications were made.',
-      life: 3000,
-    })
-    editingRows.value = []
-    editableRole.value = null
-    originalRole.value = null
-    resetValidation()
-    return
-  }
-
-  try {
-    await roleSchema.validate(payload, { abortEarly: false })
-    await editRole(payload)
-    editingRows.value = []
-    editableRole.value = null
-    originalRole.value = null
-    resetValidation()
-  } catch (validationError) {
-    if (validationError instanceof yup.ValidationError) {
-      validationError.inner.forEach((err) => {
-        toast.add({
-          severity: 'error',
-          summary: 'Validation Error',
-          detail: `${err.message}`,
-          life: 5000,
-        })
-      })
-    }
-  }
-}
-
-const onCancelEdit = (): void => {
-  if (originalRole.value) {
-    const index = roles.value.findIndex((r) => r.id === originalRole.value!.id)
-    if (index !== -1) {
-      roles.value[index] = originalRole.value
-    }
-  }
-  editingRows.value = []
-  originalRole.value = null
-  editableRole.value = null
-  resetValidation()
-}
-
-const handleDeleteConfirmation = (row: RowData): void => {
-  roleToDelete.value = row as Role
-  deleteDialogVisible.value = true
-}
-
 const onDeleteRole = async (): Promise<void> => {
-  if (roleToDelete.value) {
-    const success = await deleteRole(roleToDelete.value)
-    if (success) {
+  if (!roleToDelete.value || isDeletingRole.value) return
+  isDeletingRole.value = true
+  try {
+    if (await deleteRole(roleToDelete.value)) {
       deleteDialogVisible.value = false
       roleToDelete.value = null
     }
+  } finally {
+    isDeletingRole.value = false
   }
 }
 
-const columns = [
-  { label: 'Role Name', key: 'roleName', filterable: true, required: true },
-  { label: 'Description', key: 'description', filterable: true, required: true },
-  { label: 'Permissions', key: 'permissions', filterable: false, required: true },
-  {
-    label: 'Status',
-    key: 'isActive',
-    filterOption: false,
-    filterable: true,
-    useToggle: true,
-    showFilterMatchModes: false,
-    showFilterOperator: false,
-    showAddButton: false,
-  },
-]
+const showHistoryDrawer = async (role: Role): Promise<void> =>
+  loadHistory('role', role.id, {
+    kind: 'role',
+    name: role.roleName,
+    description: role.description?.trim() || 'No description',
+    status: role.isActive,
+  })
 
-const showHistoryDrawer = async (row: Role): Promise<void> => {
-  await loadHistory('role', row.id)
+const onDeletePrompt = (role: Role): void => {
+  roleToDelete.value = role
+  deleteDialogVisible.value = true
 }
+
+onMounted(() => loadRolePage(1))
+onMounted(() => {
+  void permissionStore.fetchAvailableModules()
+})
+
+watch([roleFormDialogVisible, deleteDialogVisible], ([formVisible, deleteVisible]) => {
+  document.body.classList.toggle('no-scroll', formVisible || deleteVisible)
+})
+
+defineExpose({ onAddNewRole })
 </script>
 
 <template>
-  <div class="space-y-4 h-full">
-    <Dialog
+  <div class="h-full min-w-0 space-y-4">
+    <AppDialog
+      :draggable="false"
       v-model:visible="roleFormDialogVisible"
       :header="dialogHeader"
-      :style="{ width: '50rem' }"
+      :style="{ width: 'min(50rem, calc(100vw - 2rem))' }"
+      :breakpoints="{ '640px': 'calc(100vw - 2rem)' }"
       modal
-      @hide="handleRoleFormCancel"
       class="mx-4"
+      @hide="handleRoleFormCancel"
     >
-      <div v-if="roleFormDialogVisible" class="relative flex flex-col">
+      <div
+        v-if="roleFormDialogVisible"
+        class="relative flex max-h-[min(70vh,40rem)] flex-col overflow-y-auto"
+      >
         <RoleForm
-          class="flex-1 overflow-y-auto p-4 max-h-[400px]"
           ref="roleFormRef"
+          class="flex-1 overflow-y-auto"
           :initialData="editableRole"
+          :isSaving="isSavingRole"
           @submit="handleRoleFormSubmit"
           @cancel="handleRoleFormCancel"
         />
@@ -249,99 +193,96 @@ const showHistoryDrawer = async (row: Role): Promise<void> => {
         <DialogFooter
           @cancel="handleRoleFormCancel"
           @submit="roleFormRef?.onSubmit && roleFormRef.onSubmit()"
+          :saveLoading="isSavingRole"
+          :saveDisabled="isSavingRole"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <ConfirmDialog
       v-model:visible="deleteDialogVisible"
       message="Are you sure you want to delete this role?"
+      :loading="isDeletingRole"
       @confirm="onDeleteRole"
     />
 
-    <BaseTable
-      :columns="columns"
-      :rows="roles"
-      :totalRecords="totalRecords"
-      :rowsPerPage="pageSize"
-      :editableRow="editingRows[0] as RowData"
-      :statusOptions="statusOptions"
-      :loading="isLoading"
-      @save="onSaveRole"
-      @cancel="onCancelEdit"
-      @lazy:load="onLazyLoad"
-      :paginator="true"
-      :saveDisabled="isSaveDisabled"
-    >
-      <template #table-header>
-        <div class="flex items-center justify-between gap-2.5 w-full flex-wrap sm:flex-nowrap">
-          <div class="flex items-center gap-2">
-            <span class="text-xs sm:text-sm font-bold text-slate-800">Security Roles</span>
-            <span class="text-xs font-medium text-slate-400">({{ totalRecords }} total)</span>
-          </div>
-          <AppButton v-if="canCreate" label="New Role" icon="pi pi-plus" @click="onAddNewRole" />
-        </div>
-      </template>
+    <ConfirmDialog
+      v-model:visible="inactivationDialogVisible"
+      title="Inactivate Role"
+      :message="inactivationMessage"
+      confirm-label="Save"
+      confirm-variant="danger"
+      :loading="isInactivating"
+      @confirm="confirmInactivation"
+      @cancel="cancelInactivation"
+    />
 
-      <template #body-isActive="{ row }">
-        <ToggleSwitch
-          v-if="canUpdate && editingRows.includes(row)"
-          :modelValue="editableRole?.isActive"
-          @update:modelValue="
-            (newValue: boolean) => {
-              if (editableRole) editableRole.isActive = newValue
-            }
+    <section class="overflow-hidden border border-neutral-divider bg-neutral-surface">
+      <header
+        class="flex min-h-[72px] items-center justify-end border-b border-neutral-divider bg-neutral-surface p-4 sm:px-6 sm:py-4"
+      >
+        <AppButton v-if="canCreate" label="Create Role" icon="pi pi-plus" @click="onAddNewRole" />
+      </header>
+
+      <RoleAccordionSkeleton v-if="isLoading" :count="Math.min(pageSize, 5)" />
+
+      <div v-else-if="roles.length" class="divide-y divide-neutral-divider" aria-label="Roles">
+        <RoleAccordionItem
+          v-for="role in roles"
+          :key="role.id"
+          :role="role"
+          :is-expanded="expandedRoleIds.includes(role.id)"
+          :can-update="canUpdate"
+          :can-delete="canDelete"
+          :can-view-history="canViewHistory"
+          :is-saving-permissions="savingPermissionsRoleId === role.id"
+          :permissions-changed="permissionsChanged(role)"
+          :permission-modules="getRolePermissionModules(role)"
+          @toggle-expand="toggleRoleExpanded(role.id)"
+          @status-toggle="requestStatusChange(role, $event)"
+          @edit="onEditRole(role)"
+          @delete="onDeletePrompt(role)"
+          @view-history="showHistoryDrawer(role)"
+          @save-permissions="saveRolePermissions(role)"
+          @update-permissions="
+            setRoleModulePermissions(role.id, $event.moduleId, $event.permissions)
           "
         />
-        <ToggleSwitch
-          v-else-if="canUpdate"
-          :modelValue="row.isActive"
-          @click.stop.prevent="onStatusToggle(row as Role, !row.isActive)"
-        />
-        <span v-else>{{ (row as Role).isActive ? 'Active' : 'Inactive' }}</span>
-      </template>
-
-      <template #body-permissions="{ row }">
-        <div
-          v-for="(permissionLine, index) in formatModulePermissions(
-            (row as Role).modulePermissions,
-          )"
-          :key="index"
-          class="text-xs text-slate-700 whitespace-nowrap"
-        >
-          {{ permissionLine }}
-        </div>
-      </template>
-
-      <template #actions="{ row }">
-        <div class="flex items-center gap-1">
-          <ActionButton
-            v-if="canViewHistory"
-            icon="pi pi-history"
-            title="View History"
-            @click="showHistoryDrawer(row)"
+      </div>
+      <NoData v-else icon="pi pi-shield" title="No roles found" />
+      <footer
+        v-if="totalRecords > pageSize"
+        class="flex items-center justify-between gap-3 border-t border-neutral-divider px-shr-lg py-shr-md sm:px-shr-2xl"
+        aria-label="Role list pagination"
+      >
+        <span class="font-poppins text-role-caption text-neutral-text-muted">
+          Page {{ pageNumber }} of {{ Math.ceil(totalRecords / pageSize) }}
+        </span>
+        <div class="flex gap-2">
+          <AppButton
+            label="Previous"
+            size="small"
+            variant="secondary"
+            :disabled="pageNumber <= 1 || isLoading"
+            @click="loadRolePage(pageNumber - 1)"
           />
-          <ActionButton
-            v-if="canUpdate"
-            icon="pi pi-pencil"
-            title="Edit Role"
-            @click="onEditRole(row)"
-          />
-          <ActionButton
-            v-if="canDelete"
-            icon="pi pi-trash"
-            title="Delete Role"
-            variant="danger"
-            @click="handleDeleteConfirmation(row)"
+          <AppButton
+            label="Next"
+            size="small"
+            variant="secondary"
+            :disabled="pageNumber >= Math.ceil(totalRecords / pageSize) || isLoading"
+            @click="loadRolePage(pageNumber + 1)"
           />
         </div>
-      </template>
-    </BaseTable>
-    <HistoryDrawer v-model:visible="historyDrawerVisible" :historyData="historyData" />
+      </footer>
+    </section>
+    <HistoryDrawer
+      v-model:visible="historyDrawerVisible"
+      :historyData="historyData"
+      :loading="historyLoading"
+      :error="historyError"
+      title="Role History"
+      :subject="historySubject"
+    />
   </div>
 </template>
-<style>
-.p-tag {
-  margin-bottom: 5px;
-}
-</style>

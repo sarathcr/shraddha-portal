@@ -1,37 +1,60 @@
 <script setup lang="ts">
 import LoginForm from '@/modules/auth/components/LoginForm.vue'
-import AppLogo from '@/shared/components/AppLogo.vue'
-import Toast from 'primevue/toast'
+import LoginSlider from '@/modules/auth/components/LoginSlider.vue'
+import { AppLogo, AppToast } from '@/shared/components'
 import { useLogin } from '@/modules/auth/composables/useLogin'
 
 const { handleLogin } = useLogin()
+const currentYear = new Date().getFullYear()
 </script>
 
 <template>
   <div
-    class="login min-h-screen w-full flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-50 via-indigo-50/40 to-slate-100 relative overflow-hidden"
+    class="login flex min-h-svh w-full items-center justify-center bg-neutral-background p-shr-lg sm:p-shr-2xl"
   >
-    <!-- Ambient Background Lighting -->
     <div
-      class="pointer-events-none absolute -top-32 -left-32 size-96 rounded-full bg-indigo-500/10 blur-3xl"
-    ></div>
-    <div
-      class="pointer-events-none absolute -bottom-32 -right-32 size-96 rounded-full bg-emerald-500/10 blur-3xl"
-    ></div>
-
-    <!-- Centered Login Card -->
-    <div
-      class="login__card relative z-10 w-full max-w-md bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xl flex flex-col items-center"
+      class="login__card login-enter grid w-full max-w-md grid-cols-1 gap-shr-sm rounded-shr-24 border border-neutral-divider bg-linear-to-b from-neutral-surface via-neutral-surface to-brand-secondary-light p-shr-sm shadow-shr-overlay lg:min-h-176 lg:max-w-6xl lg:grid-cols-2 lg:p-shr-md"
     >
-      <!-- Logo Image Directly Above Form -->
-      <div class="login__logo-wrapper mb-4 flex justify-center w-full">
-        <AppLogo variant="full" />
+      <div class="login__panel flex flex-col p-shr-xl sm:p-shr-4xl lg:p-shr-6xl">
+        <header>
+          <AppLogo variant="emblem" size="compact" />
+        </header>
+
+        <main class="flex flex-1 items-center justify-center py-shr-6xl">
+          <div class="w-full max-w-sm">
+            <LoginForm @submit="handleLogin" />
+          </div>
+        </main>
+
+        <footer
+          class="flex flex-wrap items-center justify-between gap-shr-sm font-poppins text-role-caption tracking-role-caption text-neutral-text-muted"
+        >
+          <span>&copy; {{ currentYear }} Shraddha</span>
+        </footer>
       </div>
 
-      <div class="w-full">
-        <LoginForm @submit="handleLogin" />
-        <Toast />
-      </div>
+      <LoginSlider class="hidden lg:flex" />
+      <AppToast />
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Card settles in on arrival (e.g. right after the sign-out overlay fades away) */
+.login-enter {
+  animation: login-enter calc(var(--duration-shr-slow) * 3) var(--ease-shr-standard) both;
+}
+
+@keyframes login-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-shr-2xl)) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-enter {
+    animation: none;
+  }
+}
+</style>

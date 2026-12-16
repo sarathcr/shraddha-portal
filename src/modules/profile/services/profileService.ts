@@ -9,7 +9,12 @@ export interface UserResponseDto {
   email: string
   team: string
   teamId: string
-  dob: string
+  designation?: string | null
+  /** `YYYY-MM-DD` */
+  dob: string | null
+  /** `DD-MM-YYYY` */
+  joinedDate?: string | null
+  phoneNumber?: string | null
   avatarUrl: string | null
   roles: Array<{ roleId: string; roleName: string }>
   isActive: boolean
@@ -28,9 +33,15 @@ export interface ChangePasswordPayload {
 
 export interface UpdateProfilePayload {
   name: string
+  /** `YYYY-MM-DD` */
+  dob: string
+  /** `YYYY-MM-DD`, empty when removed by the user or never set */
+  joinedDate: string
+  /** Empty when removed by the user */
+  phoneNumber: string
   employeeId?: string
   email?: string
-  dob: string
+  designation?: string
   teamId?: number
   roles?: string[]
   isActive?: boolean
@@ -56,9 +67,7 @@ export function resolveAvatarUrl(avatarUrl: string | null | undefined): string |
 
 export const ProfileService = {
   async getProfile(userId: string): Promise<UserResponseDto> {
-    const response = await api.get<UserResponseDto>(
-      `/authorization/users/${encodeURIComponent(userId)}`,
-    )
+    const response = await api.get<UserResponseDto>(`/users/${encodeURIComponent(userId)}`)
     return response.data
   },
 
@@ -66,25 +75,21 @@ export const ProfileService = {
     const formData = new FormData()
     formData.append('file', file)
 
-    const response = await api.post<UploadAvatarResponseDto>(
-      '/authorization/users/avatar',
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+    const response = await api.post<UploadAvatarResponseDto>('/users/avatar', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
       },
-    )
+    })
     return response.data
   },
 
   async deleteAvatar(): Promise<{ message: string }> {
-    const response = await api.delete<{ message: string }>('/authorization/users/avatar')
+    const response = await api.delete<{ message: string }>('/users/avatar')
     return response.data
   },
 
   async updateProfile(userId: string, payload: UpdateProfilePayload): Promise<void> {
-    await api.put(`/authorization/users/${encodeURIComponent(userId)}`, payload)
+    await api.put(`/users/${encodeURIComponent(userId)}`, payload)
   },
 
   async changePassword(payload: ChangePasswordPayload): Promise<void> {
@@ -93,6 +98,6 @@ export const ProfileService = {
       newPassword: encryptPassword(payload.newPassword),
       confirmPassword: encryptPassword(payload.confirmPassword),
     }
-    await api.post('/authorization/change-password', encryptedPayload)
+    await api.post('/change-password', encryptedPayload)
   },
 }

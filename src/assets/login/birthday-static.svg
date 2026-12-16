@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="birthday-body" x1="60" y1="60" x2="270" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9EDCF8"/>
+      <stop offset=".35" stop-color="#74C7F0"/>
+      <stop offset=".7" stop-color="#7D8FDE"/>
+      <stop offset="1" stop-color="#4457A5"/>
+    </linearGradient>
+    <linearGradient id="birthday-rim" x1="60" y1="60" x2="270" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3EA6D7"/>
+      <stop offset="1" stop-color="#2F3E78"/>
+    </linearGradient>
+    <linearGradient id="birthday-channel" x1="60" y1="60" x2="270" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#E9ECF7" stop-opacity=".35"/>
+    </linearGradient>
+    <filter id="birthday-shadow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="400" height="400">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="birthday-soft" filterUnits="userSpaceOnUse" x="-40" y="-40" width="400" height="400">
+      <feGaussianBlur stdDeviation="1.4"/>
+    </filter>
+    <!-- Glossy bevel: specular light from top-left + inner shadow bottom-right -->
+    <filter id="birthday-glass" filterUnits="userSpaceOnUse" x="-40" y="-40" width="400" height="400" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="bump"/>
+      <feSpecularLighting in="bump" surfaceScale="7" specularConstant="1.15" specularExponent="34" lighting-color="#FFFFFF" result="spec">
+        <fePointLight x="30" y="10" z="260"/>
+      </feSpecularLighting>
+      <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn"/>
+      <feOffset in="SourceAlpha" dx="4" dy="6" result="off"/>
+      <feGaussianBlur in="off" stdDeviation="5" result="offBlur"/>
+      <feComposite in="SourceAlpha" in2="offBlur" operator="out" result="innerMask"/>
+      <feFlood flood-color="#2F3E78" flood-opacity=".45"/>
+      <feComposite in2="innerMask" operator="in" result="innerShadow"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="innerShadow"/>
+        <feMergeNode in="specIn"/>
+      </feMerge>
+    </filter>
+    <path id="birthday-p0" d="M85 172H235V250H85Z M85 204q18.75 16 37.5 0t37.5 0t37.5 0t37.5 0 M120 172V140 M160 172V130 M200 172V140"/>
+    <path id="birthday-p1" d="M120 104v0"/>
+    <path id="birthday-p2" d="M160 92v0"/>
+    <path id="birthday-p3" d="M200 104v0"/>
+  </defs>
+  <g class="cake">
+    <use href="#birthday-p0" stroke="#4457A5" stroke-opacity=".28" stroke-width="30" transform="translate(4 18)" filter="url(#birthday-shadow)"/>
+    <use href="#birthday-p0" stroke="#74C7F0" stroke-opacity=".35" stroke-width="26" transform="translate(-6 12)" filter="url(#birthday-shadow)"/>
+    <g filter="url(#birthday-glass)">
+      <use href="#birthday-p0" stroke="url(#birthday-rim)" stroke-opacity=".9" stroke-width="34"/>
+      <use href="#birthday-p0" stroke="url(#birthday-body)" stroke-opacity=".95" stroke-width="30"/>
+    </g>
+    <use href="#birthday-p0" stroke="url(#birthday-channel)" stroke-width="15"/>
+    <use href="#birthday-p0" stroke="url(#birthday-body)" stroke-opacity=".55" stroke-width="9"/>
+    <use href="#birthday-p0" class="spec" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5" transform="translate(-6 -7)" filter="url(#birthday-soft)"/>
+    
+  </g>
+  <g class="flame f1">
+    <use href="#birthday-p1" stroke="#4457A5" stroke-opacity=".28" stroke-width="30" transform="translate(4 18)" filter="url(#birthday-shadow)"/>
+    <use href="#birthday-p1" stroke="#74C7F0" stroke-opacity=".35" stroke-width="26" transform="translate(-6 12)" filter="url(#birthday-shadow)"/>
+    <g filter="url(#birthday-glass)">
+      <use href="#birthday-p1" stroke="url(#birthday-rim)" stroke-opacity=".9" stroke-width="34"/>
+      <use href="#birthday-p1" stroke="url(#birthday-body)" stroke-opacity=".95" stroke-width="30"/>
+    </g>
+    <use href="#birthday-p1" stroke="url(#birthday-channel)" stroke-width="15"/>
+    <use href="#birthday-p1" stroke="url(#birthday-body)" stroke-opacity=".55" stroke-width="9"/>
+    <use href="#birthday-p1" class="spec" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5" transform="translate(-6 -7)" filter="url(#birthday-soft)"/>
+    
+  </g>
+  <g class="flame f2">
+    <use href="#birthday-p2" stroke="#4457A5" stroke-opacity=".28" stroke-width="30" transform="translate(4 18)" filter="url(#birthday-shadow)"/>
+    <use href="#birthday-p2" stroke="#74C7F0" stroke-opacity=".35" stroke-width="26" transform="translate(-6 12)" filter="url(#birthday-shadow)"/>
+    <g filter="url(#birthday-glass)">
+      <use href="#birthday-p2" stroke="url(#birthday-rim)" stroke-opacity=".9" stroke-width="34"/>
+      <use href="#birthday-p2" stroke="url(#birthday-body)" stroke-opacity=".95" stroke-width="30"/>
+    </g>
+    <use href="#birthday-p2" stroke="url(#birthday-channel)" stroke-width="15"/>
+    <use href="#birthday-p2" stroke="url(#birthday-body)" stroke-opacity=".55" stroke-width="9"/>
+    <use href="#birthday-p2" class="spec" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5" transform="translate(-6 -7)" filter="url(#birthday-soft)"/>
+    
+  </g>
+  <g class="flame f3">
+    <use href="#birthday-p3" stroke="#4457A5" stroke-opacity=".28" stroke-width="30" transform="translate(4 18)" filter="url(#birthday-shadow)"/>
+    <use href="#birthday-p3" stroke="#74C7F0" stroke-opacity=".35" stroke-width="26" transform="translate(-6 12)" filter="url(#birthday-shadow)"/>
+    <g filter="url(#birthday-glass)">
+      <use href="#birthday-p3" stroke="url(#birthday-rim)" stroke-opacity=".9" stroke-width="34"/>
+      <use href="#birthday-p3" stroke="url(#birthday-body)" stroke-opacity=".95" stroke-width="30"/>
+    </g>
+    <use href="#birthday-p3" stroke="url(#birthday-channel)" stroke-width="15"/>
+    <use href="#birthday-p3" stroke="url(#birthday-body)" stroke-opacity=".55" stroke-width="9"/>
+    <use href="#birthday-p3" class="spec" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5" transform="translate(-6 -7)" filter="url(#birthday-soft)"/>
+    
+  </g>
+  <g fill="#FFFFFF" fill-opacity=".85">
+    <circle class="b" style="animation-delay:0.00s" cx="104" cy="236" r="2.6"/>
+    <circle class="b" style="animation-delay:-0.95s" cx="146" cy="240" r="1.6"/>
+    <circle class="b" style="animation-delay:-1.90s" cx="214" cy="234" r="2"/>
+    <circle class="b" style="animation-delay:-2.85s" cx="180" cy="226" r="1.3"/>
+    <circle class="b" style="animation-delay:-3.80s" cx="124" cy="228" r="2.2"/>
+  </g>
+  <g fill="#FFFFFF">
+    <path class="s" style="animation-delay:0.0s" d="M252 104C254 113 255 114 264 116C255 118 254 119 252 128C250 119 249 118 240 116C249 114 250 113 252 104Z"/>
+    <path class="s" style="animation-delay:-1.6s" d="M70 131.6C71.4 137.9 72.1 138.6 78.4 140C72.1 141.4 71.4 142.1 70 148.4C68.6 142.1 67.9 141.4 61.6 140C67.9 138.6 68.6 137.9 70 131.6Z"/>
+  </g>
+</svg>

@@ -13,7 +13,7 @@ describe('ActionButton.vue', () => {
 
     expect(wrapper.attributes('title')).toBe('Edit Item')
     expect(wrapper.find('i').classes()).toContain('pi-pencil')
-    expect(wrapper.classes()).toContain('text-slate-400')
+    expect(wrapper.classes()).toContain('text-neutral-text-muted')
   })
 
   it('handles click events', async () => {
@@ -35,7 +35,7 @@ describe('ActionButton.vue', () => {
       },
     })
 
-    expect(wrapper.classes()).toContain('hover:text-rose-600')
+    expect(wrapper.classes()).toContain('hover:text-semantic-error')
   })
 
   it('renders success variant styling', () => {
@@ -46,7 +46,18 @@ describe('ActionButton.vue', () => {
       },
     })
 
-    expect(wrapper.classes()).toContain('hover:text-emerald-600')
+    expect(wrapper.classes()).toContain('hover:text-semantic-success')
+  })
+
+  it('renders info variant styling', () => {
+    const wrapper = mount(ActionButton, {
+      props: {
+        icon: 'pi pi-info',
+        variant: 'info',
+      },
+    })
+
+    expect(wrapper.classes()).toContain('hover:text-brand-primary')
   })
 
   it('respects disabled state', () => {

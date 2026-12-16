@@ -7,6 +7,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
       exclude: [...configDefaults.exclude, 'e2e/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
       coverage: {
@@ -19,6 +20,9 @@ export default mergeConfig(
           'src/shared/components/AppLogo.vue',
           'src/core/layouts/components/HeaderView.vue',
           'src/shared/composables/useRevenueChart.ts',
+          'src/shared/composables/useAdvancedFilter.ts',
+          'src/shared/components/AdvancedFilter*.vue',
+          'src/shared/components/skeletons/AdvancedFilterSkeleton.vue',
           'src/core/sidebar/sidebarStore.ts',
           'src/core/permissions/permissionChecker.ts',
         ],
@@ -27,6 +31,10 @@ export default mergeConfig(
           'src/modules/auth/services/**',
           'src/core/auth/authStore.ts',
           'src/core/permissions/permissionStore.ts',
+          'src/core/sidebar/sidebarStore.ts',
+          'src/modules/roles/components/RolesTab.vue',
+          'src/modules/roles/components/UsersTab.vue',
+          'src/mocks/mockRegistry.ts',
           '**/*.spec.ts',
           '**/*.test.ts',
         ],

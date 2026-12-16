@@ -10,6 +10,7 @@ export interface Role extends RowData {
   description: string
   modulePermissions: ModulePermission[]
   isActive: boolean
+  isEligibleApprover: boolean
 }
 export interface PermissionOptions {
   label: string

@@ -1,56 +1,68 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import RecentEventsCard from './RecentEventsCard.vue'
-import router from '@/core/router'
 import PrimeVue from 'primevue/config'
+import RecentEventsCard from './RecentEventsCard.vue'
+import type { DashboardEventDto } from '../types/dashboard.types'
 
-describe('RecentEventsCard.vue', () => {
-  it('renders table with default recent event rows', () => {
-    const wrapper = mount(RecentEventsCard, {
-      global: {
-        plugins: [PrimeVue],
-      },
-    })
+const push = vi.hoisted(() => vi.fn())
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 
-    expect(wrapper.text()).toContain('Recent Events')
-    expect(wrapper.text()).toContain('Annual Sports Meet 2026')
-    expect(wrapper.text()).toContain('Charity Food & Clothes Drive')
+const NOW = new Date(2026, 5, 15, 12)
+const event = (
+  id: string,
+  name: string,
+  status: DashboardEventDto['status'],
+  s: string,
+  e: string,
+): DashboardEventDto => ({
+  id,
+  name,
+  eventTypeName: 'Community Event',
+  startDate: s,
+  endDate: e,
+  status,
+})
+const events = [
+  event('1', 'Past Meet', 'Scheduled', '2026-06-01', '2026-06-02'),
+  event('2', 'Today Drive', 'Scheduled', '2026-06-15', '2026-06-16'),
+  event('3', 'Future Talk', 'Scheduled', '2026-07-01', '2026-07-02'),
+  event('4', 'Called Off', 'Cancelled', '2026-06-15', '2026-06-16'),
+]
+const mountCard = (props: Record<string, unknown>) =>
+  mount(RecentEventsCard, {
+    props: { events: null, now: NOW, ...props },
+    global: { plugins: [PrimeVue] },
   })
 
-  it('navigates to /admin/events when View All button is clicked', async () => {
-    const pushSpy = vi.spyOn(router, 'push').mockImplementation(() => Promise.resolve())
-    const wrapper = mount(RecentEventsCard, {
-      global: {
-        plugins: [PrimeVue],
-      },
-    })
+beforeEach(() => push.mockReset())
 
-    const viewAllBtn = wrapper.find('button')
-    await viewAllBtn.trigger('click')
-    expect(pushSpy).toHaveBeenCalledWith('/admin/events')
+describe('RecentEventsCard', () => {
+  it('renders the given events with derived status badges', () => {
+    const text = mountCard({ events }).text()
+    expect(text).toContain('Past Meet')
+    expect(text).toContain('Completed')
+    expect(text).toContain('Ongoing')
+    expect(text).toContain('Upcoming')
+    expect(text).toContain('Cancelled')
   })
 
-  it('renders custom events passed through props', () => {
-    const customEvents = [
-      {
-        id: '101',
-        name: 'Custom Hackathon',
-        category: 'Technical',
-        date: 'Oct 12, 2026',
-        status: 'Completed',
-      },
-    ]
+  it('shows the empty state', () => {
+    expect(mountCard({ events: [], status: 'empty' }).text()).toContain('No events registered yet')
+  })
 
-    const wrapper = mount(RecentEventsCard, {
-      props: {
-        events: customEvents,
-      },
-      global: {
-        plugins: [PrimeVue],
-      },
-    })
+  it('shows an error with Retry that emits retry', async () => {
+    const wrapper = mountCard({ events: null, status: 'error', error: 'Boom' })
+    expect(wrapper.text()).toContain('Boom')
+    await wrapper.find('[data-testid="widget-error"] button').trigger('click')
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
 
-    expect(wrapper.text()).toContain('Custom Hackathon')
-    expect(wrapper.text()).toContain('Technical')
+  it('navigates to /events from View All', async () => {
+    const wrapper = mountCard({ events })
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('View All'))!
+      .trigger('click')
+    expect(push).toHaveBeenCalledWith('/events')
   })
 })

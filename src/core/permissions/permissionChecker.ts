@@ -1,74 +1,63 @@
 import { usePermissionStore } from '@/core/permissions/permissionStore'
 import type { Permission } from '@/core/permissions/permission.types'
+import type { ModuleId } from '@/core/permissions/moduleIds'
 
-export function hasModuleAccess(moduleName: string): boolean {
-  const store = usePermissionStore()
-  return store.userPermissions.some(
-    (perm) =>
-      perm.module?.toLowerCase() === moduleName.toLowerCase() &&
-      (!perm.permissions || perm.permissions.length > 0),
-  )
+/**
+ * Access checks take a backend module ID (see `MODULE_IDS`) and match grants by `moduleId` only:
+ * module names are never compared, so renaming a module does not change who can see it.
+ */
+
+export function hasModuleAccess(moduleId: ModuleId): boolean {
+  return hasPermission(moduleId, 'READ')
 }
 
-export function hasPermission(moduleName: string, requiredPermission: Permission): boolean {
-  const store = usePermissionStore()
-
-  return store.userPermissions.some((perm) => {
-    if (perm.module?.toLowerCase() !== moduleName.toLowerCase()) {
-      return false
-    }
-    return perm.permissions.some(
-      (p) => String(p).toUpperCase() === String(requiredPermission).toUpperCase(),
-    )
-  })
+export function hasPermission(moduleId: ModuleId, requiredPermission: Permission): boolean {
+  const grants = permissionsForModule(moduleId)
+  const required = normalizePermissionKey(requiredPermission)
+  if (required === 'READ') return grants.size > 0
+  return grants.has(required)
 }
 
-export function hasAnyPermission(moduleName: string, requiredPermissions: Permission[]): boolean {
-  const store = usePermissionStore()
-
-  return store.userPermissions.some((perm) => {
-    if (perm.module?.toLowerCase() !== moduleName.toLowerCase()) {
-      return false
-    }
-    return requiredPermissions.some((req) =>
-      perm.permissions.some((p) => String(p).toUpperCase() === String(req).toUpperCase()),
-    )
-  })
+export function hasAnyPermission(moduleId: ModuleId, requiredPermissions: Permission[]): boolean {
+  return requiredPermissions.some((permission) => hasPermission(moduleId, permission))
 }
 
-export function hasAllPermissions(moduleName: string, requiredPermissions: Permission[]): boolean {
-  const store = usePermissionStore()
+export function hasAllPermissions(moduleId: ModuleId, requiredPermissions: Permission[]): boolean {
+  return requiredPermissions.every((permission) => hasPermission(moduleId, permission))
+}
 
-  return store.userPermissions.some((perm) => {
-    if (perm.module?.toLowerCase() !== moduleName.toLowerCase()) {
-      return false
+const normalizePermissionKey = (permission: string): Permission =>
+  permission.replace(/[\s_-]+/g, '').toUpperCase() as Permission
+
+const permissionsForModule = (moduleId: ModuleId): Set<Permission> => {
+  const store = usePermissionStore()
+  return store.userPermissions.reduce((permissions, grant) => {
+    if (grant.moduleId != null && String(grant.moduleId) === moduleId) {
+      grant.permissions.forEach((permission) => permissions.add(normalizePermissionKey(permission)))
     }
-    return requiredPermissions.every((req) =>
-      perm.permissions.some((p) => String(p).toUpperCase() === String(req).toUpperCase()),
-    )
-  })
+    return permissions
+  }, new Set<Permission>())
+}
+
+/** True when the catalog is not loaded yet, or lists this module as active. */
+export function isModuleActiveInCatalog(moduleId: ModuleId): boolean {
+  const store = usePermissionStore()
+  if (!store.availableModules.length) return true
+  const found = store.availableModules.find((module) => String(module.id) === moduleId)
+  return !!found && found.isActive !== false
+}
+
+export function hasEffectiveModuleAccess(moduleId: ModuleId): boolean {
+  return isModuleActiveInCatalog(moduleId) && hasModuleAccess(moduleId)
 }
 
 export function canPerformAction(
-  moduleName: string,
+  moduleId: ModuleId,
   specificPermission: Permission | 'MANAGE' | 'APPROVEREJECT',
 ): boolean {
-  if (hasPermission(moduleName, specificPermission as Permission)) {
-    return true
-  }
-
-  if (hasPermission(moduleName, 'MANAGE' as unknown as Permission)) {
-    return true
-  }
-
-  const store = usePermissionStore()
-  const isAdminRole = store.userPermissions.some((p) => {
-    const role = (p.role || '').toLowerCase()
-    return role === 'admin' || role === 'adminhr' || role === 'president' || role === 'director'
-  })
-  if (isAdminRole) {
-    return true
-  }
-
-  return false
+  if (!isModuleActiveInCatalog(moduleId)) return false
+  return (
+    hasPermission(moduleId, specificPermission as Permission) ||
+    (specificPermission !== 'MANAGE' && hasPermission(moduleId, 'MANAGE'))
+  )
 }

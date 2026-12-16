@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
-import Password from 'primevue/password'
-import DialogFooter from '@/components/DialogFooter.vue'
+import { AppAlert, AppDialog, AppPassword, DialogFooter } from '@/shared/components'
 
 const props = defineProps<{
   visible: boolean
@@ -62,69 +60,64 @@ const handleSubmit = () => {
 </script>
 
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     @update:visible="emit('update:visible', $event)"
     header="Update Password"
     :modal="true"
-    :style="{ width: '28rem' }"
+    :style="{ width: 'min(28rem, calc(100vw - 2rem))' }"
     :closable="true"
     @hide="handleCancel"
   >
-    <div class="flex flex-col gap-4 py-2">
-      <div
-        v-if="errorMessage"
-        class="p-3 text-xs text-red-600 bg-red-50 rounded-lg border border-red-100"
-      >
-        {{ errorMessage }}
-      </div>
+    <div class="flex flex-col gap-shr-lg py-shr-sm font-poppins">
+      <AppAlert v-if="errorMessage" tone="error" :message="errorMessage" />
 
       <!-- Current Password -->
-      <div class="flex flex-col gap-1.5">
-        <label for="current-password" class="text-xs font-semibold text-slate-700">
-          Current Password <span class="text-red-500">*</span>
+      <div class="flex flex-col gap-shr-xs">
+        <label for="current-password" class="text-role-label font-medium text-neutral-text">
+          Current Password <span class="text-semantic-error" aria-hidden="true">*</span>
         </label>
-        <Password
-          id="current-password"
+        <AppPassword
+          inputId="current-password"
           v-model="currentPassword"
           :feedback="false"
           toggleMask
           fluid
-          class="w-full text-sm"
-          inputClass="w-full"
+          class="w-full"
+          inputClass="w-full text-role-body"
           placeholder="Enter current password"
         />
       </div>
 
       <!-- New Password -->
-      <div class="flex flex-col gap-1.5">
-        <label for="new-password" class="text-xs font-semibold text-slate-700">
-          New Password <span class="text-red-500">*</span>
+      <div class="flex flex-col gap-shr-xs">
+        <label for="new-password" class="text-role-label font-medium text-neutral-text">
+          New Password <span class="text-semantic-error" aria-hidden="true">*</span>
         </label>
-        <Password
-          id="new-password"
+        <AppPassword
+          inputId="new-password"
           v-model="newPassword"
           toggleMask
           fluid
-          class="w-full text-sm"
-          inputClass="w-full"
+          class="w-full"
+          inputClass="w-full text-role-body"
           placeholder="Enter new password (min. 6 chars)"
         />
       </div>
 
       <!-- Confirm New Password -->
-      <div class="flex flex-col gap-1.5">
-        <label for="confirm-password" class="text-xs font-semibold text-slate-700">
-          Confirm New Password <span class="text-red-500">*</span>
+      <div class="flex flex-col gap-shr-xs">
+        <label for="confirm-password" class="text-role-label font-medium text-neutral-text">
+          Confirm New Password <span class="text-semantic-error" aria-hidden="true">*</span>
         </label>
-        <Password
-          id="confirm-password"
+        <AppPassword
+          inputId="confirm-password"
           v-model="confirmPassword"
           :feedback="false"
           toggleMask
           fluid
-          class="w-full text-sm"
-          inputClass="w-full"
+          class="w-full"
+          inputClass="w-full text-role-body"
           placeholder="Re-enter new password"
         />
       </div>
@@ -133,5 +126,5 @@ const handleSubmit = () => {
     <template #footer>
       <DialogFooter @cancel="handleCancel" @submit="handleSubmit" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>

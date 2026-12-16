@@ -2,35 +2,50 @@
 withDefaults(
   defineProps<{
     variant?: 'emblem' | 'full'
+    alt?: string
+    size?: 'default' | 'small' | 'compact'
   }>(),
   {
     variant: 'emblem',
+    alt: 'Shraddha Logo',
+    size: 'default',
   },
 )
 </script>
 
 <template>
-  <div v-if="variant === 'full'" class="flex justify-center w-full">
+  <div v-if="variant === 'full'" class="flex w-full justify-center">
     <img
-      src="@/assets/logo-full.png"
-      alt="Shraddha Logo"
-      class="w-56 sm:w-64 h-auto object-contain"
+      src="@/assets/logo.png"
+      :alt="alt"
+      class="object-contain"
+      :class="
+        size === 'small'
+          ? 'h-20 sm:w-52'
+          : size === 'compact'
+            ? 'h-12 sm:w-40'
+            : 'h-[150px] sm:w-64'
+      "
+      decoding="async"
     />
   </div>
-  <div v-else class="logo flex items-center justify-center md:justify-start gap-3">
-    <div class="figure logo__figure h-11 sm:h-12 w-auto flex items-center justify-center shrink-0">
+  <div v-else class="flex min-w-0 items-center justify-center gap-3 md:justify-start">
+    <span
+      class="flex w-auto shrink-0 items-center justify-center"
+      :class="size === 'small' ? 'h-20' : size === 'compact' ? 'h-8' : 'h-11 sm:h-12'"
+      aria-hidden="true"
+    >
       <img
         src="@/assets/logo-emblem.png"
-        alt="Shraddha Logo"
+        :alt="alt"
         class="h-full w-auto object-contain"
+        decoding="async"
       />
-    </div>
-    <div class="flex flex-col text-left leading-none">
-      <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900">SHRADDHA</h1>
-      <span
-        class="text-[9px] sm:text-[10px] font-bold text-indigo-600 tracking-wider mt-1 hidden sm:block uppercase"
-        >Connect | Engage | Support</span
-      >
+    </span>
+    <div class="flex min-w-0 flex-col text-left leading-none">
+      <span class="font-poppins text-base font-bold tracking-normal text-brand-primary sm:text-xl">
+        SHRADDHA
+      </span>
     </div>
   </div>
 </template>

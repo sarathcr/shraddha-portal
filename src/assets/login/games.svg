@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <style>
+  .b { animation: rise 4.8s ease-in infinite; transform-box: fill-box; transform-origin: center; }
+  .s { animation: twinkle 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .spec { animation: shimmer 3.6s ease-in-out infinite; }
+  @keyframes rise { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: 1 } 100% { transform: translateY(-26px); opacity: 0 } }
+  @keyframes twinkle { 0%, 100% { transform: scale(.2); opacity: 0 } 50% { transform: scale(1); opacity: 1 } }
+  @keyframes shimmer { 0%, 100% { stroke-opacity: .45 } 50% { stroke-opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+
+      .pad { animation: tilt 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .btn { animation: press 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .btn2 { animation-delay: -.8s }
+      @keyframes tilt { 0%, 100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) translateY(-4px) } }
+      @keyframes press { 0%, 100% { transform: scale(1); opacity: 1 } 50% { transform: scale(.7); opacity: .6 } }
+  </style>
+  <defs>
+    <linearGradient id="games-body" x1="60" y1="60" x2="270" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9EDCF8"/>
+      <stop offset=".35" stop-color="#74C7F0"/>
+      <stop offset=".7" stop-color="#7D8FDE"/>
+      <stop offset="1" stop-color="#4457A5"/>
+    </linearGradient>
+    <linearGradient id="games-rim" x1="60" y1="60" x2="270" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3EA6D7"/>
+      <stop offset="1" stop-color="#2F3E78"/>
+    </linearGradient>
+    <linearGradient id="games-channel" x1="60" y1="60" x2="270" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#E9ECF7" stop-opacity=".35"/>
+    </linearGradient>
+    <filter id="games-shadow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="400" height="400">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="games-soft" filterUnits="userSpaceOnUse" x="-40" y="-40" width="400" height="400">
+      <feGaussianBlur stdDeviation="1.4"/>
+    </filter>
+    <!-- Glossy bevel: specular light from top-left + inner shadow bottom-right -->
+    <filter id="games-glass" filterUnits="userSpaceOnUse" x="-40" y="-40" width="400" height="400" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="bump"/>
+      <feSpecularLighting in="bump" surfaceScale="7" specularConstant="1.15" specularExponent="34" lighting-color="#FFFFFF" result="spec">
+        <fePointLight x="30" y="10" z="260"/>
+      </feSpecularLighting>
+      <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn"/>
+      <feOffset in="SourceAlpha" dx="4" dy="6" result="off"/>
+      <feGaussianBlur in="off" stdDeviation="5" result="offBlur"/>
+      <feComposite in="SourceAlpha" in2="offBlur" operator="out" result="innerMask"/>
+      <feFlood flood-color="#2F3E78" flood-opacity=".45"/>
+      <feComposite in2="innerMask" operator="in" result="innerShadow"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="innerShadow"/>
+        <feMergeNode in="specIn"/>
+      </feMerge>
+    </filter>
+    <path id="games-p0" d="M110 125H210C245 125 262 150 268 185L276 225C281 252 255 268 235 250L212 228H108L85 250C65 268 39 252 44 225L52 185C58 150 75 125 110 125Z M98 178H142 M120 156V200"/>
+    <path id="games-p1" d="M204 166v0"/>
+    <path id="games-p2" d="M232 192v0"/>
+  </defs>
+  <g class="pad">
+    <use href="#games-p0" stroke="#4457A5" stroke-opacity=".28" stroke-width="30" transform="translate(4 18)" filter="url(#games-shadow)"/>
+    <use href="#games-p0" stroke="#74C7F0" stroke-opacity=".35" stroke-width="26" transform="translate(-6 12)" filter="url(#games-shadow)"/>
+    <g filter="url(#games-glass)">
+      <use href="#games-p0" stroke="url(#games-rim)" stroke-opacity=".9" stroke-width="34"/>
+      <use href="#games-p0" stroke="url(#games-body)" stroke-opacity=".95" stroke-width="30"/>
+    </g>
+    <use href="#games-p0" stroke="url(#games-channel)" stroke-width="15"/>
+    <use href="#games-p0" stroke="url(#games-body)" stroke-opacity=".55" stroke-width="9"/>
+    <use href="#games-p0" class="spec" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5" transform="translate(-6 -7)" filter="url(#games-soft)"/>
+    <g class="btn btn1">
+    <use href="#games-p1" stroke="#4457A5" stroke-opacity=".28" stroke-width="30" transform="translate(4 18)" filter="url(#games-shadow)"/>
+    <use href="#games-p1" stroke="#74C7F0" stroke-opacity=".35" stroke-width="26" transform="translate(-6 12)" filter="url(#games-shadow)"/>
+    <g filter="url(#games-glass)">
+      <use href="#games-p1" stroke="url(#games-rim)" stroke-opacity=".9" stroke-width="34"/>
+      <use href="#games-p1" stroke="url(#games-body)" stroke-opacity=".95" stroke-width="30"/>
+    </g>
+    <use href="#games-p1" stroke="url(#games-channel)" stroke-width="15"/>
+    <use href="#games-p1" stroke="url(#games-body)" stroke-opacity=".55" stroke-width="9"/>
+    <use href="#games-p1" class="spec" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5" transform="translate(-6 -7)" filter="url(#games-soft)"/>
+    
+  </g>
+    <g class="btn btn2">
+    <use href="#games-p2" stroke="#4457A5" stroke-opacity=".28" stroke-width="30" transform="translate(4 18)" filter="url(#games-shadow)"/>
+    <use href="#games-p2" stroke="#74C7F0" stroke-opacity=".35" stroke-width="26" transform="translate(-6 12)" filter="url(#games-shadow)"/>
+    <g filter="url(#games-glass)">
+      <use href="#games-p2" stroke="url(#games-rim)" stroke-opacity=".9" stroke-width="34"/>
+      <use href="#games-p2" stroke="url(#games-body)" stroke-opacity=".95" stroke-width="30"/>
+    </g>
+    <use href="#games-p2" stroke="url(#games-channel)" stroke-width="15"/>
+    <use href="#games-p2" stroke="url(#games-body)" stroke-opacity=".55" stroke-width="9"/>
+    <use href="#games-p2" class="spec" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5" transform="translate(-6 -7)" filter="url(#games-soft)"/>
+    
+  </g>
+  </g>
+  <g fill="#FFFFFF" fill-opacity=".85">
+    <circle class="b" style="animation-delay:0.00s" cx="72" cy="214" r="2.6"/>
+    <circle class="b" style="animation-delay:-0.95s" cx="248" cy="214" r="1.6"/>
+    <circle class="b" style="animation-delay:-1.90s" cx="160" cy="196" r="2"/>
+    <circle class="b" style="animation-delay:-2.85s" cx="130" cy="210" r="1.3"/>
+    <circle class="b" style="animation-delay:-3.80s" cx="190" cy="206" r="2.2"/>
+  </g>
+  <g fill="#FFFFFF">
+    <path class="s" style="animation-delay:0.0s" d="M260 80C262 89 263 90 272 92C263 94 262 95 260 104C258 95 257 94 248 92C257 90 258 89 260 80Z"/>
+    <path class="s" style="animation-delay:-1.6s" d="M58 101.6C59.4 107.9 60.1 108.6 66.4 110C60.1 111.4 59.4 112.1 58 118.4C56.6 112.1 55.9 111.4 49.6 110C55.9 108.6 56.6 107.9 58 101.6Z"/>
+  </g>
+</svg>

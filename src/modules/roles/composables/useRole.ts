@@ -1,12 +1,13 @@
 import { ref, type Ref } from 'vue'
-import { useToast } from 'primevue/usetoast'
+import { useAppToast } from '@/shared/composables/useAppToast'
 import type { PermissionOptions, Role } from '@/modules/roles/types/role.types'
 import type { ApiResponse } from '@/shared/types'
-import type { DataTableFilterMeta, DataTableSortMeta } from 'primevue/datatable'
+import type { DataTableFilterMeta, DataTableSortMeta } from '@/shared/types/baseTable.types'
 import axios from 'axios'
 import { api } from '@/shared/constants'
 import { buildFilterMap } from '@/shared/utils/filterUtils'
 import { usePermissionStore } from '@/core/permissions/permissionStore'
+import { useProfile } from '@/modules/profile/composables/useProfile'
 
 type LazyLoadEvent = {
   first: number
@@ -17,44 +18,8 @@ type LazyLoadEvent = {
   multiSortMeta?: DataTableSortMeta[] | null
 }
 
-const cachedActiveRoles = ref<PermissionOptions[] | null>(null)
-const isFetchingActiveRoles = ref<boolean>(false)
-
-export const fetchActiveRoles = async (
-  forceRefetch: boolean = false,
-): Promise<PermissionOptions[]> => {
-  if (!forceRefetch && cachedActiveRoles.value) {
-    return cachedActiveRoles.value
-  }
-
-  if (isFetchingActiveRoles.value) {
-    return cachedActiveRoles.value || []
-  }
-
-  isFetchingActiveRoles.value = true
-
-  try {
-    const response = await api.post<ApiResponse<Role[]>>('/authorization/Roles/pagination', {
-      pagination: { pageNumber: 1, pageSize: -1 },
-      filterMap: { isActive: '= true' },
-    })
-
-    if (response.data.succeeded && response.data.data) {
-      const rolesData = response.data.data.map((role: Role) => ({
-        label: role.roleName,
-        value: role.id,
-      }))
-      cachedActiveRoles.value = rolesData
-      return rolesData
-    }
-    return []
-  } catch (error) {
-    console.error('Error fetching active roles for lookups:', error)
-    return []
-  } finally {
-    isFetchingActiveRoles.value = false
-  }
-}
+export { fetchActiveRoles } from '../services/roleLookupService'
+import { fetchActiveRoles } from '../services/roleLookupService'
 
 export const useRoles = (): {
   roles: Ref<Role[]>
@@ -68,11 +33,15 @@ export const useRoles = (): {
   fetchInitialData: () => Promise<void>
   onLazyLoad: (event: LazyLoadEvent) => Promise<void>
   createRole: (role: Omit<Role, 'id'>) => Promise<boolean>
-  editRole: (role: Role) => Promise<void>
+  editRole: (role: Role) => Promise<boolean>
   deleteRole: (role: Role) => Promise<boolean>
   onStatusToggle: (role: Role, newStatus: boolean) => Promise<void>
 } => {
-  const toast = useToast()
+  const toast = useAppToast()
+  const { fetchProfile } = useProfile()
+  // Renaming, deactivating or deleting a role changes the role names shown in the header and profile.
+  // Permissions are patched locally above, so only the profile is reloaded here.
+  const refreshProfileRoles = (): Promise<void> => fetchProfile(true)
 
   const roles = ref<Role[]>([])
   const isLoading = ref<boolean>(false)
@@ -97,7 +66,7 @@ export const useRoles = (): {
   const onStatusToggle = async (role: Role, newStatus: boolean): Promise<void> => {
     const originalStatus = role.isActive
     try {
-      await api.put(`/authorization/Roles/${role.id}/status`, { status: newStatus })
+      await api.put(`/Roles/${role.id}/status`, { status: newStatus })
       role.isActive = newStatus
       toast.add({
         severity: 'success',
@@ -109,6 +78,9 @@ export const useRoles = (): {
       if (role.isActive !== newStatus) {
         await fetchActiveRoles(true)
       }
+
+      await usePermissionStore().refreshUserPermissions()
+      await refreshProfileRoles()
 
       if (lastLazyLoadEvent.value) await onLazyLoad(lastLazyLoadEvent.value)
     } catch (error) {
@@ -174,10 +146,7 @@ export const useRoles = (): {
         })
       }
 
-      const response = await api.post<ApiResponse<Role[]>>(
-        '/authorization/Roles/pagination',
-        payload,
-      )
+      const response = await api.post<ApiResponse<Role[]>>('/Roles/pagination', payload)
 
       if (response.data.succeeded && response.data.data) {
         roles.value = response.data.data
@@ -224,7 +193,7 @@ export const useRoles = (): {
 
   const createRole = async (role: Omit<Role, 'id'>): Promise<boolean> => {
     try {
-      await api.post<ApiResponse<Role>>('/authorization/Roles', role)
+      await api.post<ApiResponse<Role>>('/Roles', role)
       toast.add({
         severity: 'success',
         summary: 'Success',
@@ -252,9 +221,9 @@ export const useRoles = (): {
     }
   }
 
-  const editRole = async (role: Role): Promise<void> => {
+  const editRole = async (role: Role): Promise<boolean> => {
     try {
-      await api.put<ApiResponse<Role>>(`/authorization/Roles/${role.id}`, role)
+      await api.put<ApiResponse<Role>>(`/Roles/${role.id}`, role)
       toast.add({
         severity: 'success',
         summary: 'Success',
@@ -264,8 +233,11 @@ export const useRoles = (): {
 
       await fetchActiveRoles(true)
       const permissionStore = usePermissionStore()
-      void permissionStore.fetchAvailableModules(true)
+      await permissionStore.fetchAvailableModules(true)
+      await permissionStore.refreshUserPermissions()
+      await refreshProfileRoles()
       if (lastLazyLoadEvent.value) await onLazyLoad(lastLazyLoadEvent.value)
+      return true
     } catch (error) {
       toast.add({
         severity: 'error',
@@ -277,12 +249,13 @@ export const useRoles = (): {
         life: 3000,
       })
       console.error('Error editing role:', error)
+      return false
     }
   }
 
   const deleteRole = async (role: Role): Promise<boolean> => {
     try {
-      await api.delete(`/authorization/Roles/${role.id}`)
+      await api.delete(`/Roles/${role.id}`)
       toast.add({
         severity: 'success',
         summary: 'Success',
@@ -291,6 +264,8 @@ export const useRoles = (): {
       })
 
       await fetchActiveRoles(true)
+      await usePermissionStore().refreshUserPermissions()
+      await refreshProfileRoles()
       if (lastLazyLoadEvent.value) await onLazyLoad(lastLazyLoadEvent.value)
       return true
     } catch (error) {

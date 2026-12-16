@@ -29,7 +29,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    include: ['src/**/*.{spec,test}.{ts,tsx}'],
+    include: ['src/**/*.{spec,test}.{ts,tsx}', 'tests/**/*.{spec,test}.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary', 'html'],
@@ -43,8 +43,8 @@ export default defineConfig({
         'src/**/router/**/*',
         'src/App.vue',
         'src/theme-preset.ts',
-        'src/constants/api.ts',
-        'src/types/**/*',
+        'src/shared/constants/api.ts',
+        'src/**/types/**/*',
         'src/**/schemas/**/*',
       ],
 

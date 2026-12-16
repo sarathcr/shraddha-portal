@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
+import { AppColumn, AppDataTable } from '@/shared/components'
 import type { Mom } from '@/modules/committee/types/committee.types'
+
 defineProps<{
   moms: Mom[]
 }>()
@@ -12,9 +12,9 @@ defineProps<{
     <h2>Recent MOM</h2>
 
     <div class="overflow-x-auto">
-      <DataTable :value="moms" :rows="5" tableStyle="min-width: 30rem">
-        <Column field="date" header="Date" />
-        <Column header="Link">
+      <AppDataTable :value="moms" :rows="5" tableStyle="min-width: 30rem">
+        <AppColumn field="date" header="Date" />
+        <AppColumn header="Link">
           <template #body="slotProps">
             <a
               :href="slotProps.data.pdfUrl"
@@ -25,8 +25,8 @@ defineProps<{
               View Mom
             </a>
           </template>
-        </Column>
-      </DataTable>
+        </AppColumn>
+      </AppDataTable>
     </div>
   </div>
 </template>

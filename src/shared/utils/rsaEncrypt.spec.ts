@@ -24,9 +24,11 @@ describe('rsaEncrypt utility', () => {
   })
 
   it('throws error when encryption fails', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(JSEncrypt.prototype, 'encrypt').mockReturnValueOnce(false)
     expect(() => encryptPassword('test')).toThrow(
       'Password encryption failed. Please verify public key configuration.',
     )
+    consoleSpy.mockRestore()
   })
 })

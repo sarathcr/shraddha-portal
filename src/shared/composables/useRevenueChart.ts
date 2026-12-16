@@ -1,4 +1,4 @@
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, getCurrentInstance } from 'vue'
 
 export function useRevenueChart() {
   const chartData = ref()
@@ -58,10 +58,16 @@ export function useRevenueChart() {
     }
   }
 
-  onMounted(() => {
+  const init = () => {
     chartData.value = setChartData()
     chartOptions.value = setChartOptions()
-  })
+  }
+
+  if (getCurrentInstance()) {
+    onMounted(init)
+  } else {
+    init()
+  }
 
   return {
     chartData,

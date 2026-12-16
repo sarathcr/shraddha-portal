@@ -28,4 +28,5 @@ export const roleSchema = yup.object({
     .required('Module permissions are required'),
 
   isActive: yup.boolean().required('Status is required'),
+  isEligibleApprover: yup.boolean().default(false),
 })

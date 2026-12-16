@@ -1,74 +1,96 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import axios, { AxiosError, AxiosHeaders } from 'axios'
+import { setupInterceptors } from './interceptors'
 import {
   normalizeUrl,
-  buildApiUrl,
-  resolveGatewayBaseUrl,
-  resolveSecurityServiceUrl,
+  SECURITY_API_BASE_URL,
+  COMMITTEE_API_BASE_URL,
+  APPROVAL_API_BASE_URL,
+  FINANCE_API_BASE_URL,
+  SECURITY_SERVICE_BASE_URL,
 } from './apiConfig'
+import { api, approvalApi, committeeApi, financeApi } from '@/shared/constants'
 
-describe('apiConfig utility', () => {
-  it('normalizes URLs correctly by removing trailing slashes', () => {
-    expect(normalizeUrl('https://example.com/')).toBe('https://example.com')
-    expect(normalizeUrl('https://example.com///')).toBe('https://example.com')
-    expect(normalizeUrl('https://example.com')).toBe('https://example.com')
+const authStore = vi.hoisted(() => ({
+  accessToken: 'old-access-token',
+  refreshToken: 'refresh-token',
+  setTokens: vi.fn<(accessToken: string, refreshToken: string) => void>(),
+  clearTokens: vi.fn(),
+}))
+
+vi.mock('@/core/auth/authStore', () => ({ useAuthStore: () => authStore }))
+
+describe('apiConfig', () => {
+  afterEach(() => vi.restoreAllMocks())
+  it('removes trailing slashes from configured service roots', () => {
+    expect(normalizeUrl('https://example.com/api/finance///')).toBe(
+      'https://example.com/api/finance',
+    )
     expect(normalizeUrl('')).toBe('')
     expect(normalizeUrl(undefined)).toBe('')
   })
 
-  it('builds /api endpoint correctly', () => {
-    expect(buildApiUrl('https://example.com')).toBe('https://example.com/api')
-    expect(buildApiUrl('https://example.com/api')).toBe('https://example.com/api')
-    expect(buildApiUrl('https://example.com/api/')).toBe('https://example.com/api')
-    expect(buildApiUrl('')).toBe('')
-  })
-
-  it('resolves pre-production gateway when hostname contains pre- or staging', () => {
-    expect(resolveGatewayBaseUrl('pre-shraddha-portal.vercel.app')).toBe(
-      'https://pre-shraddhaportal-gateway.runasp.net',
-    )
-    expect(resolveGatewayBaseUrl('staging.shraddha.com')).toBe(
-      'https://pre-shraddhaportal-gateway.runasp.net',
-    )
-    expect(resolveGatewayBaseUrl('pre.shraddha-portal.com')).toBe(
-      'https://pre-shraddhaportal-gateway.runasp.net',
+  it('uses each complete environment API root exactly once', () => {
+    expect(SECURITY_API_BASE_URL).toMatch(/\/api\/authorization$/)
+    expect(COMMITTEE_API_BASE_URL).toMatch(/\/api\/committee$/)
+    expect(APPROVAL_API_BASE_URL).toMatch(/\/api\/authorization\/approvals$/)
+    expect(FINANCE_API_BASE_URL).toMatch(/\/api\/finance$/)
+    expect(SECURITY_SERVICE_BASE_URL).toBe(
+      SECURITY_API_BASE_URL.replace(/\/api\/authorization$/, '').replace(
+        /-gateway\./,
+        '-security.',
+      ),
     )
   })
 
-  it('resolves dev gateway when hostname contains dev-', () => {
-    expect(resolveGatewayBaseUrl('dev-shraddha-portal.vercel.app')).toBe(
-      'https://dev-shraddhaportal-gateway.runasp.net',
-    )
-    expect(resolveGatewayBaseUrl('dev.shraddha.com')).toBe(
-      'https://dev-shraddhaportal-gateway.runasp.net',
-    )
+  it('composes service requests from their matching client base exactly once', () => {
+    expect(api.getUri({ url: '/users' })).toBe(`${SECURITY_API_BASE_URL}/users`)
+    expect(committeeApi.getUri({ url: '/pagination' })).toBe(`${COMMITTEE_API_BASE_URL}/pagination`)
+    expect(approvalApi.getUri({ url: '/requests/7' })).toBe(`${APPROVAL_API_BASE_URL}/requests/7`)
+    expect(financeApi.getUri({ url: '/monthly' })).toBe(`${FINANCE_API_BASE_URL}/monthly`)
   })
 
-  it('resolves production gateway for production hostnames', () => {
-    expect(resolveGatewayBaseUrl('shraddha-portal.vercel.app')).toBe(
-      'https://shraddhaportal-gateway.runasp.net',
-    )
-    expect(resolveGatewayBaseUrl('portal.shraddha.com')).toBe(
-      'https://shraddhaportal-gateway.runasp.net',
-    )
-  })
+  it('uses the Security refresh route for a Finance request and retries with the new token', async () => {
+    authStore.setTokens.mockImplementation((accessToken, refreshToken) => {
+      authStore.accessToken = accessToken
+      authStore.refreshToken = refreshToken
+    })
+    let attempts = 0
+    const client = axios.create({
+      baseURL: FINANCE_API_BASE_URL,
+      adapter: async (config) => {
+        attempts += 1
+        const response = {
+          data: {},
+          status: attempts === 1 ? 401 : 200,
+          statusText: attempts === 1 ? 'Unauthorized' : 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        }
+        if (response.status === 401) {
+          throw new AxiosError(
+            'Unauthorized',
+            AxiosError.ERR_BAD_REQUEST,
+            config,
+            undefined,
+            response,
+          )
+        }
+        return response
+      },
+    })
+    const refresh = vi.spyOn(axios, 'post').mockResolvedValue({
+      data: { accessToken: 'new-access-token', refreshToken: 'new-refresh-token' },
+    })
+    setupInterceptors(client)
 
-  it('resolves localhost to dev gateway by default', () => {
-    expect(resolveGatewayBaseUrl('localhost')).toBe('https://dev-shraddhaportal-gateway.runasp.net')
-    expect(resolveGatewayBaseUrl('127.0.0.1')).toBe('https://dev-shraddhaportal-gateway.runasp.net')
-  })
+    const result = await client.get('/monthly')
 
-  it('resolves security service base URL correctly across environments', () => {
-    expect(resolveSecurityServiceUrl('pre-shraddha-portal.vercel.app')).toBe(
-      'https://pre-shraddhaportal-security.runasp.net',
-    )
-    expect(resolveSecurityServiceUrl('dev-shraddha-portal.vercel.app')).toBe(
-      'https://dev-shraddhaportal-security.runasp.net',
-    )
-    expect(resolveSecurityServiceUrl('localhost')).toBe(
-      'https://dev-shraddhaportal-security.runasp.net',
-    )
-    expect(resolveSecurityServiceUrl('shraddha-portal.vercel.app')).toBe(
-      'https://shraddhaportal-security.runasp.net',
-    )
+    expect(refresh).toHaveBeenCalledWith(`${SECURITY_API_BASE_URL}/refresh-token`, {
+      refreshToken: 'refresh-token',
+    })
+    expect(result.config.headers.Authorization).toBe('Bearer new-access-token')
+    expect(authStore.setTokens).toHaveBeenCalledWith('new-access-token', 'new-refresh-token')
+    expect(attempts).toBe(2)
   })
 })

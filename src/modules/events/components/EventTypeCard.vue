@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Card } from 'primevue'
+import { AppCard } from '@/shared/components'
 
 const props = defineProps<{
   id: string
@@ -14,21 +14,26 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <Card
-    class="w-full cursor-pointer hover:!bg-violet-50"
+  <AppCard
+    :avatar="false"
+    :title="props.title"
+    :description="props.description"
+    empty-description="No description available."
+    :aria-label="`Open ${props.title}`"
+    clickable
+    class="w-full"
     @click="emit('select', { id: props.id, name: props.title })"
   >
-    <template #title>
-      <p class="text-violet-600 capitalize font-semibold text-lg">{{ props.title }}</p></template
-    >
-    <template #content>
-      <div class="flex items-center justify-between">
-        <p>{{ props.description || 'No description available.' }}</p>
-        <i
-          class="pi pi-history hover:bg-violet-100 p-2 rounded"
-          @click.stop="emit('history', props.id)"
-        ></i>
-      </div>
+    <template #actions>
+      <button
+        type="button"
+        class="rounded-shr-8 p-shr-sm text-neutral-text-muted hover:bg-brand-primary-light hover:text-brand-primary"
+        :aria-label="`History of ${props.title}`"
+        data-testid="event-type-card-history"
+        @click="emit('history', props.id)"
+      >
+        <i class="pi pi-history" aria-hidden="true" />
+      </button>
     </template>
-  </Card>
+  </AppCard>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Tournament } from '@/modules/committee/types/committee.types'
-import ProgressBar from 'primevue/progressbar'
+import { AppProgressBar } from '@/shared/components'
 
 defineProps<{
   tournaments: Tournament[]
@@ -39,7 +39,7 @@ const calculateProgress = (start: string, end: string): number => {
             <span class="font-bold text-green-600">Completed</span>
           </template>
           <template v-else>
-            <ProgressBar :value="calculateProgress(tournament.startDate, tournament.endDate)" />
+            <AppProgressBar :value="calculateProgress(tournament.startDate, tournament.endDate)" />
           </template>
         </div>
       </li>

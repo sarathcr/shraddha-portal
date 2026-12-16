@@ -1,12 +1,6 @@
 import { ref } from 'vue'
-import { useToast } from 'primevue/usetoast'
-import { FilterMatchMode } from '@primevue/core/api'
-import type {
-  Committee,
-  CommitteeUser,
-  CommitteeLazyLoadEvent as LazyLoadEvent,
-} from '@/modules/committee/types/committee.types'
-import type { RowData } from '@/shared/types/baseTable.model'
+import { useAppToast } from '@/shared/composables/useAppToast'
+import type { Committee } from '@/modules/committee/types/committee.types'
 import type { ApiResponse } from '@/shared/types'
 import {
   createCommittee,
@@ -16,46 +10,38 @@ import {
 } from '../services/committee.services'
 import axios, { AxiosError } from 'axios'
 import { committeeApi } from '@/shared/constants'
-import { buildFilterMap } from '@/shared/utils/filterUtils'
-import { committeeColumns, statusOptions } from '../utils/committeeColumns'
+import { sortCommittees } from '../utils/committeeList'
 import { committeeUsers, committeeRoles, getUsersData, getRolesData } from './useCommitteeLookups'
 
 export { committeeUsers, committeeRoles, getUsersData, getRolesData }
 
-export function useCommittee() {
-  const toast = useToast()
-  const committee = ref<Committee[]>([])
-  const allRows = ref<RowData[]>([])
-  const editingRows = ref<RowData[]>([])
-  const pageSize = ref(10)
-  const isLoading = ref<boolean>(false)
-  const pageNumber = ref(1)
-  const totalRecords = ref(0)
-  const error = ref<string | null>(null)
-  const filters = ref({
-    global: { value: null, matchMode: FilterMatchMode.CONTAINS },
-  })
-  const lastLazyLoadEvent = ref<LazyLoadEvent | null>(null)
+const COMMITTEE_FETCH_SIZE = 1000
+export const ACTIVE_COMMITTEE_WARNING =
+  'Another committee is already active. Only one committee can be active at a time.'
 
-  const columns = committeeColumns
+export function useCommittee() {
+  const toast = useAppToast()
+  const committee = ref<Committee[]>([])
+  const isLoading = ref<boolean>(false)
+  const error = ref<string | null>(null)
+  const ensureNoOtherActive = (committeeId?: string): boolean => {
+    const anyOtherActive = committee.value.some((c) => c.isActive && c.id !== committeeId)
+    if (anyOtherActive) {
+      toast.add({
+        severity: 'warn',
+        summary: 'Warning',
+        detail: ACTIVE_COMMITTEE_WARNING,
+        life: 3000,
+      })
+    }
+    return !anyOtherActive
+  }
 
   const onStatusToggle = async (committeeItem: Committee, newStatus: boolean): Promise<boolean> => {
-    if (newStatus) {
-      const anyOtherActive = committee.value.some((c) => c.isActive && c.id !== committeeItem.id)
-      if (anyOtherActive) {
-        toast.add({
-          severity: 'warn',
-          summary: 'Warning',
-          detail:
-            'Another committee is already active. Only one committee can be active at a time.',
-          life: 3000,
-        })
-        return false
-      }
-    }
+    if (newStatus && !ensureNoOtherActive(committeeItem.id)) return false
 
     try {
-      const response = await committeeApi.put(`/committee/${committeeItem.id}/toggleStatus`, {
+      const response = await committeeApi.put(`/${committeeItem.id}/toggleStatus`, {
         status: newStatus,
       })
 
@@ -91,56 +77,17 @@ export function useCommittee() {
     }
   }
 
-  const clearFilter = (): void => {
-    filters.value.global.value = null
-  }
-  const onLazyLoad = async (event: LazyLoadEvent): Promise<void> => {
+  const loadCommittees = async (search = ''): Promise<void> => {
     isLoading.value = true
-    lastLazyLoadEvent.value = event
     try {
-      const payload: {
-        pagination: { pageNumber: number; pageSize: number }
-        multiSortedColumns: { active: string | undefined; direction: string }[]
-        filterMap: Record<string, string>
-      } = {
-        pagination: {
-          pageNumber: event.first / event.rows + 1,
-          pageSize: event.rows,
-        },
-        multiSortedColumns: [],
-        filterMap: {},
-      }
-      if (event.sortField) {
-        payload.multiSortedColumns.push({
-          active: event.sortField as string,
-          direction: event.sortOrder === 1 ? 'asc' : 'desc',
-        })
-      }
-      if (event.filters) {
-        payload.filterMap = buildFilterMap(event.filters)
-      }
       const response = await getCommittee(
-        payload.pagination.pageNumber,
-        payload.pagination.pageSize,
-        payload.multiSortedColumns,
-        payload.filterMap,
+        1,
+        COMMITTEE_FETCH_SIZE,
+        [],
+        search.trim() ? { search: search.trim() } : {},
       )
       if (response?.succeeded) {
-        committee.value = response.data || []
-        allRows.value = (response.data || []).map((item: Committee) => ({
-          id: item.id,
-          year: item.year,
-          startDate: item.startDate ?? null,
-          endDate: item.endDate ?? null,
-          coreMembers: (item.coreMembers || []).map((m: CommitteeUser) => m.userName).join(', '),
-          executiveMembers: (item.executiveMembers || [])
-            .map((m: CommitteeUser) => m.userName)
-            .join(', '),
-          isActive: item.isActive ?? false,
-        }))
-        totalRecords.value = response.totalRecords ?? 0
-        pageNumber.value = response.pageNumber ?? payload.pagination.pageNumber
-        pageSize.value = response.pageSize ?? payload.pagination.pageSize
+        committee.value = sortCommittees(response.data || [])
       } else {
         toast.add({
           severity: 'error',
@@ -171,38 +118,20 @@ export function useCommittee() {
     }
   }
 
-  const fetchInitialData = async (): Promise<void> => {
-    isLoading.value = true
-    try {
-      await Promise.all([getUsersData(), getRolesData()])
-      if (lastLazyLoadEvent.value) {
-        await onLazyLoad(lastLazyLoadEvent.value)
-      } else {
-        await onLazyLoad({
-          first: 0,
-          rows: pageSize.value,
-          filters: undefined,
-          sortField: null,
-          sortOrder: null,
-        })
-      }
-    } finally {
-      isLoading.value = false
-    }
+  const fetchInitialData = async (search = ''): Promise<void> => {
+    // Users/roles lookups are loaded by the committee form when it opens (useCommitteeFormData).
+    await loadCommittees(search)
   }
 
   const addCommittee = async (committeeItem: Committee): Promise<ApiResponse<Committee>> => {
     try {
       const response = await createCommittee(committeeItem)
-      committee.value.push(response.data)
-
       toast.add({
         severity: 'success',
         summary: 'Success',
         detail: 'Committee created successfully',
         life: 3000,
       })
-      if (lastLazyLoadEvent.value) await onLazyLoad(lastLazyLoadEvent.value)
       return {
         data: response.data,
         message: 'Committee created successfully',
@@ -241,15 +170,12 @@ export function useCommittee() {
       if (!committeePayload.id) throw new Error('Committee ID missing for edit')
 
       const response = await editCommittee(committeePayload.id, committeePayload)
-      const index = committee.value.findIndex((c) => c.id === response.id)
-      if (index !== -1) committee.value[index] = response
       toast.add({
         severity: 'success',
         summary: 'Success',
         detail: `Committee updated successfully.`,
         life: 3000,
       })
-      if (lastLazyLoadEvent.value) await onLazyLoad(lastLazyLoadEvent.value)
       return response
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown error occurred'
@@ -277,7 +203,7 @@ export function useCommittee() {
           detail: response.message || 'Committee deleted successfully.',
           life: 3000,
         })
-        if (lastLazyLoadEvent.value) await onLazyLoad(lastLazyLoadEvent.value)
+        await loadCommittees()
         return { success: true, message: response.message || 'Committee deleted successfully.' }
       } else {
         toast.add({
@@ -314,23 +240,15 @@ export function useCommittee() {
 
   return {
     committee,
-    columns,
     committeeUsers,
     committeeRoles,
-    allRows,
-    editingRows,
-    statusOptions,
     addCommittee,
     handleEdit,
     handleDelete,
     onStatusToggle,
+    ensureNoOtherActive,
     isLoading,
-    filters,
-    clearFilter,
     fetchInitialData,
-    onLazyLoad,
-    totalRecords,
-    pageNumber,
-    pageSize,
+    loadCommittees,
   }
 }

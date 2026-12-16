@@ -1,69 +1,31 @@
-import { computed, type Ref, type ComputedRef } from 'vue'
-import type { OptionItem, User } from '@/modules/roles/types/user.types'
+import { computed, type ComputedRef } from 'vue'
+import type { User } from '@/modules/roles/types/user.types'
 import type { ColumnDef } from '@/shared/types/baseTable.model'
 import { CommitteeRoles } from '@/shared/constants/committeeRoles.enum'
 
-export function useUserColumns(
-  teams: Ref<OptionItem[]>,
-  roles: Ref<OptionItem[]>,
-): {
+export function useUserColumns(): {
   columns: ComputedRef<ColumnDef[]>
   isStatusDisabled: (row: User) => boolean
 } {
+  // Search is handled by the table's search box, so columns have no per-column filters
   const columns = computed((): ColumnDef[] => [
-    { label: 'Name', key: 'name', filterable: true, required: true },
-    { label: 'Employee ID', key: 'employeeId', filterable: true, required: true },
-    {
-      label: 'Date of Birth',
-      key: 'dob',
-      filterable: true,
-      required: true,
-      useDateFilter: true,
-      showAddButton: false,
-    },
-    { label: 'Email', key: 'email', filterable: true, required: true },
-    {
-      label: 'Team',
-      key: 'team',
-      filterable: true,
-      filterOption: true,
-      options: teams.value.map((t) => ({ label: t.label, value: t.label })),
-      required: true,
-      showFilterMatchModes: false,
-      showFilterOperator: false,
-      showAddButton: false,
-    },
-    {
-      label: 'Role',
-      key: 'roles',
-      backendKey: 'role',
-      filterable: true,
-      filterOption: true,
-      options: roles.value.map((r) => ({ label: r.label, value: String(r.label) })),
-      required: true,
-      showFilterMatchModes: false,
-      showFilterOperator: false,
-      showAddButton: false,
-      useMultiSelect: true,
-    },
-    {
-      label: 'Status',
-      key: 'isActive',
-      filterable: true,
-      useToggle: true,
-      showFilterMatchModes: false,
-      showFilterOperator: false,
-      showAddButton: false,
-    },
+    { label: 'Name', key: 'name', required: true },
+    { label: 'Employee ID', key: 'employeeId', required: true },
+    { label: 'Date of Birth', key: 'dob', required: true },
+    { label: 'Email', key: 'email', required: true },
+    { label: 'Team', key: 'team', required: true },
+    { label: 'Designation', key: 'designation' },
+    { label: 'Role', key: 'roles', required: true },
+    { label: 'Status', key: 'isActive' },
   ])
 
   const isStatusDisabled = (row: User): boolean => {
     if (!row) return false
 
     return row.roles && Array.isArray(row.roles)
-      ? row.roles.some((role: any) =>
+      ? row.roles.some((role: unknown) =>
           Object.values(CommitteeRoles).includes(
-            (typeof role === 'string' ? role : role.role) as CommitteeRoles,
+            (typeof role === 'string' ? role : (role as { role?: string })?.role) as CommitteeRoles,
           ),
         )
       : false

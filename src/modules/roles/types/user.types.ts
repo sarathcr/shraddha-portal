@@ -1,10 +1,20 @@
 import type { RowData } from '@/shared/types/baseTable.model'
 
+export interface BulkDeleteUsersRequest {
+  userIds: string[]
+}
+
+export interface BulkDeleteUsersResponse {
+  deletedCount: number
+  deletedUserIds: string[]
+}
+
 export interface User extends RowData {
   id?: string
   name: string
   employeeId: string
   email: string
+  designation?: string | null
   team?: string
   teamId?: string
   role?: UserRole[]

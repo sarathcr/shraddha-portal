@@ -4,7 +4,6 @@ import AppButton from './AppButton.vue'
 const props = withDefaults(
   defineProps<{
     title?: string
-    description?: string
     icon?: string
     actionLabel?: string
     actionIcon?: string
@@ -12,7 +11,6 @@ const props = withDefaults(
   }>(),
   {
     title: 'No Data Available',
-    description: 'There are no records to display at the moment.',
     icon: 'pi pi-inbox',
     actionLabel: '',
     actionIcon: 'pi pi-plus',
@@ -27,23 +25,21 @@ const emit = defineEmits<{
 
 <template>
   <div
-    class="empty-state w-full bg-white rounded-2xl border border-slate-200/80 shadow-xs p-8 sm:p-14 text-center flex flex-col items-center justify-center my-6 min-h-[360px] transition-all duration-200"
+    class="empty-state w-full bg-neutral-surface rounded-2xl border border-neutral-divider shadow-xs p-8 sm:p-14 text-center flex flex-col items-center justify-center my-6 min-h-[360px] transition-all duration-200 font-poppins"
   >
     <div
-      class="size-16 sm:size-20 rounded-2xl bg-indigo-50/80 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-4 sm:mb-5 shadow-xs"
+      class="size-16 sm:size-20 rounded-2xl bg-brand-primary-light border border-[#c7d0ee] flex items-center justify-center text-brand-primary mb-4 sm:mb-5 shadow-xs"
     >
       <slot name="icon">
-        <i :class="[props.icon, 'text-2xl sm:text-3xl']"></i>
+        <i :class="[props.icon, 'text-shr-2xl sm:text-shr-3xl']"></i>
       </slot>
     </div>
 
-    <h3 class="text-base sm:text-lg font-bold text-slate-800 mb-1.5 tracking-tight">
+    <h3
+      class="font-poppins text-role-card-title font-semibold text-neutral-text mb-6 tracking-tight"
+    >
       <slot name="title">{{ props.title }}</slot>
     </h3>
-
-    <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mb-6 leading-relaxed">
-      <slot name="description">{{ props.description }}</slot>
-    </p>
 
     <div v-if="props.showAction || $slots.action">
       <slot name="action">

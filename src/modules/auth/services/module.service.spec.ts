@@ -29,7 +29,7 @@ describe('module.service', () => {
     const result1 = await fetchAvailableModules()
     expect(result1).toEqual(fakeModules)
     expect(mockApi.get).toHaveBeenCalledTimes(1)
-    expect(mockApi.get).toHaveBeenCalledWith('/authorization/modules')
+    expect(mockApi.get).toHaveBeenCalledWith('/modules')
 
     // Second call should return cached data without extra API call
     const result2 = await fetchAvailableModules()

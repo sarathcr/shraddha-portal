@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Chart from 'primevue/chart'
+import { AppChart } from '@/shared/components'
 import { useDashboard } from '../composables/useDashboard'
 
 const { chartData, chartOptions } = useDashboard()
@@ -16,7 +16,7 @@ defineProps<{
     <div class="h-[250px]">
       <template v-if="isLoading"> </template>
       <template v-else>
-        <Chart type="bar" :data="chartData" :options="chartOptions" class="h-full w-full" />
+        <AppChart type="bar" :data="chartData" :options="chartOptions" class="h-full w-full" />
       </template>
     </div>
   </div>

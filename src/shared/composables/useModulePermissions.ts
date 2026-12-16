@@ -1,4 +1,5 @@
 import { computed, type ComputedRef } from 'vue'
+import type { ModuleId } from '@/core/permissions/moduleIds'
 import { canPerformAction, hasModuleAccess } from '@/core/permissions/permissionChecker'
 
 export interface ModulePermissions {
@@ -10,14 +11,14 @@ export interface ModulePermissions {
   canApproveReject: ComputedRef<boolean>
 }
 
-export function useModulePermissions(moduleName: string): ModulePermissions {
-  const hasAnyAccess = computed(() => hasModuleAccess(moduleName))
+export function useModulePermissions(moduleId: ModuleId): ModulePermissions {
+  const hasAnyAccess = computed(() => hasModuleAccess(moduleId))
 
-  const canRead = computed(() => canPerformAction(moduleName, 'READ'))
-  const canCreate = computed(() => canPerformAction(moduleName, 'CREATE'))
-  const canUpdate = computed(() => canPerformAction(moduleName, 'UPDATE'))
-  const canDelete = computed(() => canPerformAction(moduleName, 'DELETE'))
-  const canApproveReject = computed(() => canPerformAction(moduleName, 'APPROVEREJECT'))
+  const canRead = computed(() => canPerformAction(moduleId, 'READ'))
+  const canCreate = computed(() => canPerformAction(moduleId, 'CREATE'))
+  const canUpdate = computed(() => canPerformAction(moduleId, 'UPDATE'))
+  const canDelete = computed(() => canPerformAction(moduleId, 'DELETE'))
+  const canApproveReject = computed(() => canPerformAction(moduleId, 'APPROVEREJECT'))
 
   return {
     canRead,

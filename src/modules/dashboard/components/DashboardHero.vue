@@ -1,36 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import router from '@/core/router'
+import { useRouter } from 'vue-router'
 import { formatLongDate } from '@/shared/utils/dateUtils'
+import { useDashboardAccess } from '../composables/useDashboardAccess'
+import type { DashboardAccessKey } from '../config/dashboardPermissions'
 
-const greeting = computed((): string => {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 17) return 'Good afternoon'
-  return 'Good evening'
-})
+const formattedDate = formatLongDate()
+const router = useRouter()
+const { can } = useDashboardAccess()
 
-const formattedDate = computed((): string => {
-  return formatLongDate()
-})
-
-const quickActions = [
-  {
-    label: 'New Event',
-    icon: 'pi pi-calendar-plus',
-    route: '/admin/events',
-  },
-  {
-    label: 'Roles & Access',
-    icon: 'pi pi-shield',
-    route: '/admin/roles',
-  },
-  {
-    label: 'Committee',
-    icon: 'pi pi-users',
-    route: '/admin/committe',
-  },
+const ACTIONS: { label: string; icon: string; route: string; access: DashboardAccessKey }[] = [
+  { label: 'New Event', icon: 'pi pi-calendar-plus', route: '/events', access: 'newEvent' },
+  { label: 'Roles & Access', icon: 'pi pi-shield', route: '/roles', access: 'members' },
+  { label: 'Committee', icon: 'pi pi-users', route: '/committee', access: 'committee' },
 ]
+
+const quickActions = computed(() => ACTIONS.filter((action) => can[action.access].value))
 
 const navigateTo = async (path: string): Promise<void> => {
   await router.push(path)
@@ -39,48 +24,43 @@ const navigateTo = async (path: string): Promise<void> => {
 
 <template>
   <div
-    class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 shadow-md border border-indigo-900/30"
+    class="relative overflow-hidden rounded-shr-12 border border-brand-secondary/50 bg-gradient-to-r from-brand-secondary-light via-brand-secondary to-brand-secondary-hover p-shr-2xl text-neutral-text shadow-shr-raised sm:p-shr-4xl"
   >
     <!-- Background Ambient Lighting Effect -->
     <div
-      class="pointer-events-none absolute -right-16 -top-16 size-72 rounded-full bg-indigo-500/20 blur-3xl"
+      class="pointer-events-none absolute -right-16 -top-16 size-72 rounded-shr-pill bg-white/35 blur-3xl"
     ></div>
     <div
-      class="pointer-events-none absolute right-1/3 -bottom-16 size-64 rounded-full bg-emerald-500/15 blur-2xl"
+      class="pointer-events-none absolute right-1/3 -bottom-16 size-64 rounded-shr-pill bg-white/25 blur-2xl"
     ></div>
 
-    <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+    <div
+      class="relative z-10 flex flex-col justify-between gap-shr-2xl lg:flex-row lg:items-center"
+    >
       <!-- Left: Contextual Greeting & Date -->
-      <div class="flex flex-col gap-2">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span
-            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-indigo-200 border border-white/15 backdrop-blur-xs"
-          >
-            <span class="size-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            System Operational
-          </span>
-          <span class="text-xs font-medium text-slate-300">{{ formattedDate }}</span>
-        </div>
+      <div class="flex flex-col gap-shr-sm">
+        <span class="text-role-caption font-medium text-neutral-text">{{ formattedDate }}</span>
 
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
-          {{ greeting }}, <span class="text-indigo-200">Administrator</span>
+        <h1
+          class="mt-shr-xs text-role-section-heading font-semibold tracking-role-section-heading text-neutral-text sm:text-role-hero sm:tracking-role-hero"
+        >
+          A Better Way to Stay Connected.
         </h1>
-        <p class="text-sm text-slate-300 max-w-xl">
-          Here is your portal snapshot today. Monitor registrations, event schedules, and revenue
-          streams in real-time.
+        <p class="max-w-xl text-role-body text-neutral-text">
+          Discover events, connect with members, track finances, and stay informed.
         </p>
       </div>
 
       <!-- Right: Quick Action Shortcuts -->
-      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+      <div v-if="quickActions.length" class="flex flex-wrap items-center gap-shr-sm sm:gap-shr-md">
         <button
           v-for="action in quickActions"
           :key="action.label"
           type="button"
-          class="inline-flex items-center justify-center gap-2 h-9 sm:h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 active:scale-95 text-white border border-white/20 backdrop-blur-xs transition-all duration-150 cursor-pointer shadow-xs"
+          class="inline-flex h-shr-5xl cursor-pointer items-center justify-center gap-shr-sm rounded-shr-12 border border-white/60 bg-white/55 px-shr-lg text-role-caption font-semibold text-brand-primary shadow-shr-subtle backdrop-blur-xs transition-all duration-150 hover:bg-white/80 active:scale-95 sm:h-shr-6xl sm:text-role-label"
           @click="navigateTo(action.route)"
         >
-          <i :class="action.icon" class="text-indigo-200 text-sm"></i>
+          <i :class="action.icon" class="text-sm text-brand-primary-hover"></i>
           <span>{{ action.label }}</span>
         </button>
       </div>

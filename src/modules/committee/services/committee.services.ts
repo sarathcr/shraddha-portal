@@ -15,7 +15,7 @@ export const getCommittee = async (
   filterMap: Record<string, string> = {},
 ): Promise<ApiResponse<Committee[]>> => {
   try {
-    const response = await committeeApi.post<ApiResponse<Committee[]>>('/committee/pagination', {
+    const response = await committeeApi.post<ApiResponse<Committee[]>>('/pagination', {
       pagination: { pageNumber, pageSize },
       multiSortedColumns,
       filterMap,
@@ -47,7 +47,7 @@ export const getCommittee = async (
 
 // Create new committee
 export const createCommittee = (newCommittee: Committee): Promise<AxiosResponse<Committee>> => {
-  return committeeApi.post<Committee>('/committee', newCommittee)
+  return committeeApi.post<Committee>('/', newCommittee)
 }
 
 //Edit committee
@@ -56,7 +56,7 @@ export const editCommittee = async (
   updatedCommittee: Committee,
 ): Promise<Committee> => {
   try {
-    const { data } = await committeeApi.put<Committee>(`/committee/${id}`, updatedCommittee)
+    const { data } = await committeeApi.put<Committee>(`/${id}`, updatedCommittee)
     return data
   } catch (err: unknown) {
     let message = 'Failed to update committee'
@@ -73,7 +73,7 @@ export const deleteCommittee = async (
   id: string,
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await committeeApi.delete(`/committee/${id}`)
+    const response = await committeeApi.delete(`/${id}`)
     const data = response.data
     if (typeof data === 'boolean') {
       return {
@@ -98,15 +98,12 @@ export const fetchRoles = async (
   pageSize = -1,
 ): Promise<ApiResponse<CommitteeRole[]>> => {
   try {
-    const response = await api.post<ApiResponse<CommitteeRole[]>>(
-      `/authorization/Roles/pagination`,
-      {
-        pagination: {
-          pageNumber,
-          pageSize,
-        },
+    const response = await api.post<ApiResponse<CommitteeRole[]>>(`/Roles/pagination`, {
+      pagination: {
+        pageNumber,
+        pageSize,
       },
-    )
+    })
     return response.data
   } catch (err: unknown) {
     console.error('Failed to fetch roles:', err)
@@ -129,10 +126,7 @@ export const fetchUsers = async (
       filterMap: filterMap || {},
     }
 
-    const response = await api.post<ApiResponse<CommitteeUser[]>>(
-      `/authorization/users/pagination`,
-      payload,
-    )
+    const response = await api.post<ApiResponse<CommitteeUser[]>>(`/users/pagination`, payload)
 
     return response.data
   } catch (err: unknown) {

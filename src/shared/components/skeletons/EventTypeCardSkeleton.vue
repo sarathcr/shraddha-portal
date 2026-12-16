@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { Card, Skeleton } from 'primevue'
+import AppCard from '../AppCard.vue'
+import AppSkeleton from '../AppSkeleton.vue'
 </script>
 
 <template>
-  <Card class="w-full">
+  <AppCard :avatar="false" class="w-full">
     <template #title>
-      <Skeleton width="100%" height="2rem" borderRadius="6px" />
+      <AppSkeleton width="100%" height="2rem" borderRadius="6px" />
     </template>
     <template #content>
-      <Skeleton width="90%" height="1rem" borderRadius="6px" />
+      <AppSkeleton width="90%" height="1rem" borderRadius="6px" />
     </template>
-  </Card>
+  </AppCard>
 </template>

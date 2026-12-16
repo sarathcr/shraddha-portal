@@ -97,7 +97,7 @@ describe('filterUtils', () => {
         search: {
           value: 'Query',
         },
-      } as any
+      } as unknown as Parameters<typeof buildBackendFilters>[0]
       const result = buildBackendFilters(filters)
       expect(result).toEqual({
         status: 'Active',

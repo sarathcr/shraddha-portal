@@ -1,39 +1,49 @@
 <script setup lang="ts">
-import type { ColumnDef, RowData } from '@/shared/types/baseTable.types'
-import { FilterMatchMode, FilterOperator } from '@primevue/core/api'
+import { computed, useSlots } from 'vue'
 import type {
+  ColumnDef,
+  RowData,
   DataTablePageEvent,
   DataTableSortEvent,
   DataTableFilterEvent,
-  DataTableFilterMeta,
-} from 'primevue/datatable'
+} from '@/shared/types/baseTable.types'
 import ActionButton from './ActionButton.vue'
-import DatePicker from 'primevue/datepicker'
-import Column from 'primevue/column'
-import DataTable from 'primevue/datatable'
-import MultiSelect from 'primevue/multiselect'
-import InputText from 'primevue/inputtext'
-import ToggleSwitch from 'primevue/toggleswitch'
-import Tag from 'primevue/tag'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useSlots } from 'vue'
-import Select from 'primevue/select'
+import AppColumn from './AppColumn.vue'
+import AppDataTable from './AppDataTable.vue'
+import BaseTableCellEditor from './BaseTableCellEditor.vue'
+import BaseTableCellViewer from './BaseTableCellViewer.vue'
+import BaseTableFilterInput from './BaseTableFilterInput.vue'
+import NoData from './NoData.vue'
 import BaseTableSkeleton from './skeletons/BaseTableSkeleton.vue'
+import { useBaseTableState } from '@/shared/composables/useBaseTableState'
 
-const props = defineProps<{
-  columns: ColumnDef[]
-  rows: RowData[]
-  unremovableRoleId?: string | null
-  totalRecords?: number
-  rowsPerPage?: number
-  editableRow?: RowData | null
-  statusOptions?: { label: string; value: string }[]
-  multiSelectOption?: { label: string; value: string }[]
-  loading?: boolean
-  saveDisabled?: boolean
-  paginator?: boolean
-  minWidth?: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    columns: ColumnDef[]
+    rows: RowData[]
+    unremovableRoleId?: string | null
+    totalRecords?: number
+    rowsPerPage?: number
+    /** Index of the first row shown on mount, for a table remounted on a later page */
+    initialFirst?: number
+    editableRow?: RowData | null
+    statusOptions?: { label: string; value: string }[]
+    multiSelectOption?: { label: string; value: string }[]
+    loading?: boolean
+    /** Placeholder rows shown while loading (default and max 5, so the skeleton fits the screen) */
+    skeletonRows?: number
+    saveDisabled?: boolean
+    paginator?: boolean
+    minWidth?: string
+    rowClickable?: boolean
+    lazy?: boolean
+    selectable?: boolean
+    selectedRows?: RowData[]
+  }>(),
+  {
+    lazy: true,
+  },
+)
 
 const emit = defineEmits<{
   (e: 'save', row: RowData): void
@@ -41,118 +51,49 @@ const emit = defineEmits<{
   (e: 'lazy:load', event: DataTablePageEvent | DataTableSortEvent | DataTableFilterEvent): void
   (e: 'delete', row: RowData): void
   (e: 'update:permissions', value: string[]): void
+  (e: 'row-click', row: RowData): void
+  (e: 'update:selectedRows', value: RowData[]): void
 }>()
 
-const tempRow = reactive<RowData>({})
-const tableFilters = ref<DataTableFilterMeta>({})
-
-const sortField = ref<string | undefined>(undefined)
-const sortOrder = ref<1 | -1 | undefined>(undefined)
-
-const first = ref(0)
-const internalPageSize = ref(props.rowsPerPage ?? 10)
-
-const dynamicRowsPerPageOptions = computed((): number[] => {
-  const total = props.totalRecords || 0
-  const options = new Set<number>()
-
-  options.add(internalPageSize.value)
-
-  if (total > 0) {
-    const step = 5
-    for (let i = step; i <= total; i += step) {
-      options.add(i)
-    }
-    const finalMultipleOf5 = Math.ceil(total / 5) * 5
-    options.add(finalMultipleOf5)
-  } else {
-    ;[5, 10, 20].forEach((opt) => options.add(opt))
-  }
-  return Array.from(options).sort((a, b) => a - b)
+const selectedRowsModel = computed({
+  get: () => props.selectedRows ?? [],
+  set: (value: RowData[]) => emit('update:selectedRows', value),
 })
 
-const initFilters = (): void => {
-  const initialFilters: DataTableFilterMeta = {}
-  props.columns.forEach((col) => {
-    if (col.filterable) {
-      const filterKey = col.backendKey || col.key
-      initialFilters[filterKey] = {
-        operator: FilterOperator.AND,
-        constraints: [{ value: null, matchMode: FilterMatchMode.CONTAINS }],
-      }
-    }
-  })
-  tableFilters.value = initialFilters
-}
-
-watch(
-  () => props.columns,
-  () => {
-    initFilters()
-  },
-  { immediate: true },
-)
-
-watch(
-  () => props.editableRow,
-  (newRow) => {
-    if (newRow) {
-      Object.keys(tempRow).forEach((key) => delete tempRow[key])
-      Object.assign(tempRow, JSON.parse(JSON.stringify(newRow)))
-    }
-  },
-  { immediate: true },
-)
-
-const saveEdit = (): void => {
-  emit('save', tempRow)
-}
-
-const cancelEdit = (): void => {
-  emit('cancel')
-}
-
-const isEditing = (row: RowData): boolean => {
-  return props.editableRow !== null && props.editableRow?.id === row.id
-}
-
-const onPageChange = (event: DataTablePageEvent): void => {
-  first.value = event.first
-  internalPageSize.value = event.rows
-  emit('lazy:load', event)
-}
-
-const onSortChange = (event: DataTableSortEvent): void => {
-  sortField.value = typeof event.sortField === 'string' ? event.sortField : undefined
-  sortOrder.value = typeof event.sortOrder === 'number' ? (event.sortOrder as 1 | -1) : undefined
-  emit('lazy:load', event)
-}
-
-const onFilterChange = (event: DataTableFilterEvent): void => {
-  emit('lazy:load', event)
-}
+const {
+  tempRow,
+  tableFilters,
+  sortField,
+  sortOrder,
+  first,
+  internalPageSize,
+  dynamicRowsPerPageOptions,
+  showPaginator,
+  saveEdit,
+  cancelEdit,
+  isEditing,
+  onPageChange,
+  onSortChange,
+  onFilterChange,
+  onRowClick,
+} = useBaseTableState(props, emit)
 
 const slots = useSlots()
 const hasActionsSlot = computed((): boolean => !!slots.actions)
 const hasTableHeaderSlot = computed((): boolean => !!slots['table-header'])
-
-onMounted(() => {
-  initFilters()
-  emit('lazy:load', {
-    first: first.value,
-    rows: internalPageSize.value,
-    sortField: sortField.value,
-    sortOrder: sortOrder.value,
-    filters: tableFilters.value,
-  } as any)
-})
+const tableHeaderClass =
+  '!whitespace-nowrap !border-b !border-neutral-divider !bg-neutral-divider !px-4 !py-4 !text-left !text-role-label !font-semibold !uppercase !tracking-[0.06em] !text-neutral-text-secondary sm:first:!pl-4 sm:last:!pr-6'
+const tableBodyClass = '!px-4 !py-4 !text-neutral-text sm:first:!pl-4 sm:last:!pr-6'
 </script>
 
 <template>
-  <div class="baseTable flex flex-col justify-between overflow-hidden shrink-0">
+  <div
+    class="baseTable flex flex-col justify-between overflow-hidden shrink-0"
+    :class="{ 'is-clickable': props.rowClickable }"
+  >
     <div
       v-if="hasTableHeaderSlot"
-      class="baseTable__header border-b border-slate-100 p-4 sm:px-6 sm:py-4 bg-white flex items-center justify-between"
+      class="baseTable__header flex min-h-[72px] items-center justify-between border-b border-neutral-divider bg-neutral-surface p-4 sm:px-6 sm:py-4"
     >
       <slot name="table-header"></slot>
     </div>
@@ -162,17 +103,19 @@ onMounted(() => {
       v-if="props.loading"
       :columns="props.columns"
       :hasActionsSlot="hasActionsSlot"
+      :rowsCount="props.skeletonRows"
     />
 
     <!-- DATA STATE -->
-    <DataTable
+    <AppDataTable
       v-else
       v-model:filters="tableFilters"
       :value="props.rows"
+      v-model:selection="selectedRowsModel"
       dataKey="id"
-      class="p-datatable-sm w-full"
-      :lazy="true"
-      :paginator="props.paginator !== false"
+      class="p-datatable-sm w-full text-left font-poppins"
+      :lazy="props.lazy"
+      :paginator="showPaginator"
       :rows="internalPageSize"
       :totalRecords="props.totalRecords"
       :rowsPerPageOptions="dynamicRowsPerPageOptions"
@@ -182,108 +125,150 @@ onMounted(() => {
       filterDisplay="menu"
       scrollable
       :tableStyle="{ minWidth: props.minWidth || '56rem' }"
+      :rowClass="props.rowClickable ? () => 'cursor-pointer' : undefined"
       @page="onPageChange"
       @sort="onSortChange"
       @filter="onFilterChange"
+      @row-click="onRowClick"
     >
       <template #empty>
-        <div class="p-8 text-center text-slate-400 text-sm font-medium">No records found.</div>
+        <slot name="empty">
+          <NoData title="No records found" />
+        </slot>
       </template>
 
+      <AppColumn
+        v-if="props.selectable"
+        selectionMode="multiple"
+        :headerClass="tableHeaderClass"
+        :bodyClass="tableBodyClass"
+        class="baseTable__selection-column w-12"
+      />
+
       <!-- DYNAMIC COLUMNS -->
-      <Column
+      <AppColumn
         v-for="col in props.columns"
         :key="col.key"
         :field="col.key"
+        :filterField="col.backendKey || col.key"
         :header="col.label"
         :sortable="col.sortable ?? true"
-        headerClass="!whitespace-nowrap"
+        :showFilterMenu="col.filterable ?? false"
+        :showFilterMatchModes="col.showFilterMatchModes ?? false"
+        :showFilterOperator="col.showFilterOperator ?? false"
+        :showAddButton="col.showAddButton ?? false"
+        :headerClass="tableHeaderClass"
+        :bodyClass="tableBodyClass"
+        :pt="{ filterOverlay: { class: 'mx-[15px]' } }"
         :style="col.style"
       >
-        <!-- Custom Body Rendering -->
+        <template v-if="col.filterable" #filter="{ filterModel, filterCallback }">
+          <BaseTableFilterInput v-model="filterModel.value" :col="col" @filter="filterCallback()" />
+        </template>
+
         <template #body="{ data }">
-          <!-- 1. SLOT SPECIFIC FOR CELL -->
           <slot
             v-if="slots[`body-${col.key}`]"
             :name="`body-${col.key}`"
             :row="data"
             :value="data[col.key]"
           />
-
-          <!-- 2. EDITING MODE FOR ROW -->
-          <template v-else-if="isEditing(data)">
-            <InputText
-              v-if="col.type === 'text' || !col.type"
-              v-model="tempRow[col.key]"
-              class="w-full text-xs"
-            />
-            <DatePicker
-              v-else-if="col.type === 'date'"
-              v-model="tempRow[col.key]"
-              dateFormat="yy-mm-dd"
-              showIcon
-              class="w-full text-xs"
-            />
-            <Select
-              v-else-if="col.type === 'select'"
-              v-model="tempRow[col.key]"
-              :options="col.options || props.statusOptions"
-              optionLabel="label"
-              optionValue="value"
-              class="w-full text-xs"
-            />
-            <MultiSelect
-              v-else-if="col.type === 'multi-select'"
-              v-model="tempRow[col.key]"
-              :options="col.options || props.multiSelectOption"
-              optionLabel="label"
-              optionValue="value"
-              class="w-full text-xs"
-            />
-            <ToggleSwitch v-else-if="col.type === 'toggle'" v-model="tempRow[col.key]" />
-          </template>
-
-          <!-- 3. DEFAULT DISPLAY MODE -->
-          <template v-else>
-            <span
-              v-if="col.type === 'text' || !col.type"
-              class="text-xs sm:text-sm text-slate-700 font-medium"
-            >
-              {{ data[col.key] }}
-            </span>
-            <Tag
-              v-else-if="col.type === 'status'"
-              :value="data[col.key]"
-              :severity="
-                data[col.key] === 'Active' || data[col.key] === 'Completed' ? 'success' : 'warn'
-              "
-              class="!text-[11px] !py-0.5 !px-2 font-semibold"
-            />
-            <span v-else-if="col.type === 'date'" class="text-xs text-slate-500">
-              {{ data[col.key] }}
-            </span>
-            <ToggleSwitch v-else-if="col.type === 'toggle'" :modelValue="data[col.key]" disabled />
-          </template>
+          <BaseTableCellEditor
+            v-else-if="isEditing(data)"
+            v-model="tempRow[col.key]"
+            :col="col"
+            :statusOptions="props.statusOptions"
+            :multiSelectOption="props.multiSelectOption"
+          />
+          <BaseTableCellViewer v-else :col="col" :value="data[col.key]" />
         </template>
-      </Column>
+      </AppColumn>
 
       <!-- ROW ACTIONS -->
-      <Column
+      <AppColumn
         v-if="hasActionsSlot || props.editableRow !== undefined"
         header="Actions"
-        class="w-[100px] !whitespace-nowrap"
-        headerClass="!whitespace-nowrap"
+        class="baseTable__actions-column w-[100px] !whitespace-nowrap !text-center"
+        :headerClass="`${tableHeaderClass} baseTable__actions-header !text-center`"
       >
         <template #body="{ data }">
-          <div v-if="isEditing(data)" class="flex items-center gap-1.5">
+          <div v-if="isEditing(data)" class="baseTable__actions-content flex items-center gap-1.5">
             <ActionButton icon="pi pi-check" variant="success" title="Save" @click="saveEdit()" />
             <ActionButton icon="pi pi-times" variant="danger" title="Cancel" @click="cancelEdit" />
           </div>
-          <div v-else class="flex items-center gap-1">
+          <div v-else class="baseTable__actions-content flex items-center gap-1">
             <slot name="actions" :row="data" />
           </div>
         </template>
-      </Column>
-    </DataTable>
+      </AppColumn>
+    </AppDataTable>
   </div>
 </template>
+
+<style scoped>
+.baseTable.is-clickable :deep(.p-datatable-tbody > tr) {
+  cursor: pointer;
+}
+.baseTable :deep(.p-datatable-header-cell),
+.baseTable :deep(.p-datatable-tbody > tr > td) {
+  text-align: left;
+}
+
+.baseTable :deep(.p-datatable-header-cell) {
+  transition: background-color 120ms ease;
+}
+
+.baseTable :deep(.p-datatable-header-cell:hover) {
+  background-color: var(--color-brand-primary-light) !important;
+}
+
+.baseTable :deep(.p-datatable-header-cell:hover .p-datatable-column-title),
+.baseTable :deep(.p-datatable-header-cell:hover .p-datatable-sort-icon),
+.baseTable :deep(.p-datatable-header-cell:hover .p-datatable-filter-icon) {
+  color: var(--color-brand-primary) !important;
+}
+
+.baseTable :deep(.p-datatable-tbody > tr:hover > td) {
+  background-color: color-mix(
+    in srgb,
+    var(--color-brand-primary-light) 40%,
+    var(--color-neutral-surface)
+  );
+}
+.baseTable :deep(.p-datatable-column-header-content) {
+  justify-content: flex-start;
+}
+.baseTable :deep(.baseTable__actions-header .p-datatable-column-header-content),
+.baseTable :deep(.baseTable__actions-content) {
+  justify-content: center;
+}
+.baseTable :deep(.p-datatable-sort-icon) {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.baseTable :deep(.baseTable__selection-column .p-checkbox-box) {
+  border-color: var(--color-neutral-border) !important;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.baseTable :deep(.baseTable__selection-column .p-checkbox-checked .p-checkbox-box),
+.baseTable :deep(.baseTable__selection-column [data-p-checked='true'] .p-checkbox-box) {
+  border-color: var(--color-brand-primary) !important;
+  background-color: var(--color-brand-primary) !important;
+}
+
+.baseTable :deep(.baseTable__selection-column .p-checkbox-checked:hover .p-checkbox-box),
+.baseTable :deep(.baseTable__selection-column [data-p-checked='true']:hover .p-checkbox-box) {
+  border-color: var(--color-brand-primary-hover) !important;
+  background-color: var(--color-brand-primary-hover) !important;
+}
+
+.baseTable :deep(.baseTable__selection-column .p-checkbox:focus-within .p-checkbox-box) {
+  outline: 2px solid color-mix(in srgb, var(--color-brand-primary) 28%, transparent);
+  outline-offset: 2px;
+}
+</style>

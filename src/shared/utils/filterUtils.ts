@@ -1,5 +1,5 @@
 import { FilterMatchMode } from '@primevue/core/api'
-import type { DataTableFilterMeta } from 'primevue/datatable'
+import type { DataTableFilterMeta } from '@/shared/types/baseTable.types'
 
 export function buildBackendFilters(filters: DataTableFilterMeta): Record<string, string> {
   const result: Record<string, string> = {}
@@ -10,14 +10,14 @@ export function buildBackendFilters(filters: DataTableFilterMeta): Record<string
       filterObj &&
       typeof filterObj === 'object' &&
       'constraints' in filterObj &&
-      Array.isArray((filterObj as any).constraints)
+      Array.isArray((filterObj as { constraints?: Array<{ value?: unknown }> }).constraints)
     ) {
-      const val = (filterObj as any).constraints[0]?.value
+      const val = (filterObj as { constraints: Array<{ value?: unknown }> }).constraints[0]?.value
       if (val !== null && val !== undefined && val !== '') {
         result[key] = String(val)
       }
     } else if (filterObj && typeof filterObj === 'object' && 'value' in filterObj) {
-      const val = (filterObj as any).value
+      const val = (filterObj as { value?: unknown }).value
       if (val !== null && val !== undefined && val !== '') {
         result[key] = String(val)
       }

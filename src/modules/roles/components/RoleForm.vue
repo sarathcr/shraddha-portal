@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
-import InputText from 'primevue/inputtext'
-import Textarea from 'primevue/textarea'
-import Checkbox from 'primevue/checkbox'
-import FloatLabel from 'primevue/floatlabel'
-import ToggleSwitch from 'primevue/toggleswitch'
-import MultiSelect from 'primevue/multiselect'
+import { computed, ref, watch, onMounted } from 'vue'
+import {
+  AppCheckbox,
+  AppFloatLabel,
+  AppInputText,
+  AppMultiSelect,
+  AppTextarea,
+  AppToggleSwitch,
+  FormGrid,
+  PermissionModuleCard,
+} from '@/shared/components'
 import { useForm, useField } from 'vee-validate'
 import { roleSchema } from '@/modules/roles/schemas/roleSchema'
 import type { Role } from '@/modules/roles/types/role.types'
@@ -13,6 +17,7 @@ import { usePermissionStore } from '@/core/permissions/permissionStore'
 
 const props = defineProps<{
   initialData?: Role | null
+  isSaving?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -20,14 +25,19 @@ const emit = defineEmits<{
   (e: 'cancel'): void
 }>()
 
+const validationSchema = computed(() =>
+  props.initialData ? roleSchema.omit(['modulePermissions']) : roleSchema,
+)
+
 const { handleSubmit, errors, resetForm, setValues, setFieldValue } = useForm<Role>({
-  validationSchema: roleSchema,
+  validationSchema,
   initialValues: {
     id: '',
     roleName: '',
     description: '',
     modulePermissions: [],
     isActive: false,
+    isEligibleApprover: false,
   },
   validateOnMount: false,
 })
@@ -37,7 +47,25 @@ const { value: description } = useField<string>('description')
 const selectedModules = ref<string[]>([])
 const modulePermissions = ref<Record<string, string[]>>({})
 const { value: isActive } = useField<boolean>('isActive')
+const { value: isEligibleApprover } = useField<boolean>('isEligibleApprover')
 const isSubmitted = ref(false)
+const permissionOptions = ['READ', 'CREATE', 'UPDATE', 'DELETE']
+
+// Checked when every selected module has every permission
+const allPermissionsSelected = computed(
+  (): boolean =>
+    selectedModules.value.length > 0 &&
+    selectedModules.value.every(
+      (id) => (modulePermissions.value[id] ?? []).length === permissionOptions.length,
+    ),
+)
+
+const toggleAllPermissions = (value: boolean | string[]): void => {
+  const checked = value === true
+  for (const id of selectedModules.value) {
+    modulePermissions.value[id] = checked ? [...permissionOptions] : []
+  }
+}
 
 const permissionStore = usePermissionStore()
 const modules = ref<{ id: string; name: string }[]>([])
@@ -51,7 +79,7 @@ function loadPermissionsForEdit(roleData: Role): void {
     roleData.modulePermissions.forEach((mp) => {
       const moduleId = String(mp.moduleId)
       selected.push(moduleId)
-      permissionsRecord[moduleId] = mp.permissions.map((p) => p.toLowerCase())
+      permissionsRecord[moduleId] = mp.permissions.map((p) => p.toUpperCase())
     })
   }
 
@@ -63,12 +91,41 @@ function loadPermissionsForEdit(roleData: Role): void {
 async function loadModules(): Promise<void> {
   loadingModules.value = true
   try {
-    const apiData = await permissionStore.fetchAvailableModules()
+    const apiData = await permissionStore.fetchAvailableModules(true)
+    const nameById = new Map(apiData.map((item) => [String(item.id), item.module]))
+    const childrenByParent = new Map<string, typeof apiData>()
+    const roots: typeof apiData = []
 
-    modules.value = apiData.map((item) => ({
-      id: item.id,
-      name: item.module,
-    }))
+    for (const item of apiData) {
+      if (item.parentModuleId != null && nameById.has(String(item.parentModuleId))) {
+        const key = String(item.parentModuleId)
+        const list = childrenByParent.get(key) ?? []
+        list.push(item)
+        childrenByParent.set(key, list)
+      } else {
+        roots.push(item)
+      }
+    }
+
+    const ordered: { id: string; name: string }[] = []
+    const appendOrdered = (item: (typeof apiData)[number]): void => {
+      const parentName =
+        item.parentModuleName ||
+        (item.parentModuleId != null ? nameById.get(String(item.parentModuleId)) : null)
+      ordered.push({
+        id: item.id,
+        name: parentName ? `${parentName} › ${item.module}` : item.module,
+      })
+      for (const child of childrenByParent.get(String(item.id)) ?? []) {
+        appendOrdered(child)
+      }
+    }
+
+    for (const root of roots) {
+      appendOrdered(root)
+    }
+
+    modules.value = ordered
   } catch (error) {
     console.error('Failed to load modules:', error)
   } finally {
@@ -139,98 +196,104 @@ watch(
 )
 </script>
 <template>
-  <form @submit.prevent="onSubmit" class="flex flex-col gap-4 pt-2">
-    <div class="mb-2">
-      <FloatLabel variant="on">
-        <InputText
-          id="roleName"
-          v-model="roleName"
-          class="w-full"
-          :class="{ '!border-red-500': errors.roleName }"
-        />
-        <label for="roleName">Role Name</label>
-      </FloatLabel>
-      <small class="text-red-500">{{ errors.roleName }}</small>
-    </div>
+  <form @submit.prevent="onSubmit" class="pt-2">
+    <fieldset :disabled="props.isSaving" class="min-w-0 border-0 p-0">
+      <FormGrid>
+        <div class="md:col-span-2">
+          <AppFloatLabel variant="on">
+            <AppInputText
+              id="roleName"
+              v-model="roleName"
+              class="w-full"
+              :class="{ '!border-red-500': errors.roleName }"
+            />
+            <label for="roleName">Name <span class="text-semantic-error">*</span></label>
+          </AppFloatLabel>
+          <small class="text-red-500">{{ errors.roleName }}</small>
+        </div>
 
-    <div class="mb-2">
-      <FloatLabel variant="on">
-        <Textarea
-          id="description"
-          v-model="description"
-          rows="4"
-          class="w-full"
-          :class="{ '!border-red-500': errors.description }"
-        />
-        <label for="description">Role Description</label>
-      </FloatLabel>
-      <small class="text-red-500">{{ errors.description }}</small>
-    </div>
-    <div>
-      <h3 class="font-semibold text-sm mb-2">Modules & Permissions</h3>
-      <MultiSelect
-        v-if="!loadingModules"
-        v-model="selectedModules"
-        :options="modules"
-        optionLabel="name"
-        optionValue="id"
-        placeholder="Select Modules"
-        filter
-        class="w-full"
-        display="chip"
-        :maxSelectedLabels="3"
-      />
-    </div>
-    <div
-      v-if="selectedModules.length"
-      class="flex flex-col gap-3 mt-2 border border-gray-300 rounded-lg"
-    >
-      <div
-        v-for="moduleId in selectedModules"
-        :key="moduleId"
-        class="flex flex-wrap md:flex-nowrap items-start gap-6 p-3 rounded-lg"
-      >
-        <!-- Module Name -->
-        <div class="flex-1">
-          <InputText
-            :value="modules.find((m) => m.id === moduleId)?.name"
-            disabled
-            class="w-full bg-gray-100"
+        <div class="md:col-span-2">
+          <AppFloatLabel variant="on">
+            <AppTextarea
+              id="description"
+              v-model="description"
+              rows="4"
+              class="block w-full"
+              :class="{ '!border-red-500': errors.description }"
+            />
+            <label for="description">Description <span class="text-semantic-error">*</span></label>
+          </AppFloatLabel>
+          <small class="text-red-500">{{ errors.description }}</small>
+        </div>
+        <div v-if="!props.initialData" class="md:col-span-2">
+          <AppFloatLabel v-if="!loadingModules" variant="on">
+            <AppMultiSelect
+              v-model="selectedModules"
+              inputId="modules"
+              :options="modules"
+              optionLabel="name"
+              optionValue="id"
+              filter
+              class="w-full"
+              display="chip"
+              :maxSelectedLabels="3"
+            />
+            <label for="modules">Module <span class="text-semantic-error">*</span></label>
+          </AppFloatLabel>
+        </div>
+        <div
+          v-if="!props.initialData && selectedModules.length"
+          class="flex flex-col gap-3 md:col-span-2"
+        >
+          <div class="flex items-center gap-2">
+            <AppCheckbox
+              inputId="select-all-permissions"
+              binary
+              :modelValue="allPermissionsSelected"
+              @update:modelValue="toggleAllPermissions"
+            />
+            <label
+              for="select-all-permissions"
+              class="cursor-pointer font-poppins text-role-label text-neutral-text"
+            >
+              Select all permissions
+            </label>
+          </div>
+          <PermissionModuleCard
+            v-for="moduleId in selectedModules"
+            :key="moduleId"
+            :module-id="moduleId"
+            :title="modules.find((module) => module.id === moduleId)?.name ?? moduleId"
+            :permissions="permissionOptions"
+            v-model="modulePermissions[moduleId]"
           />
         </div>
-
-        <!-- Permissions -->
-        <div class="flex flex-wrap gap-4 flex-1">
-          <div
-            v-for="permissions in [
-              'read',
-              'create',
-              'update',
-              'delete',
-              'manage',
-              'approve reject',
-            ]"
-            :key="permissions"
-            class="flex items-center gap-2 cursor-pointer"
-          >
-            <Checkbox :value="permissions" v-model="modulePermissions[moduleId]" />
-            <span class="capitalize">{{ permissions }}</span>
+        <small
+          v-if="!props.initialData && errors.modulePermissions && isSubmitted"
+          class="text-red-500 md:col-span-2"
+          >{{ errors.modulePermissions }}</small
+        >
+        <div>
+          <div>
+            <label for="isActive">Status</label>
           </div>
+          <AppToggleSwitch v-model="isActive" :class="{ 'p-invalid': errors.isActive }" />
+          <small v-if="errors.isActive" class="left-3 pt-0.5 text-red-500">
+            {{ errors.isActive }}
+          </small>
         </div>
-      </div>
-    </div>
-    <small v-if="errors.modulePermissions && isSubmitted" class="text-red-500">{{
-      errors.modulePermissions
-    }}</small>
-    <div class="mb-2">
-      <div>
-        <label for="isActive">Status</label>
-      </div>
-      <ToggleSwitch v-model="isActive" :class="{ 'p-invalid': errors.isActive }" />
-      <small v-if="errors.isActive" class="left-3 pt-0.5 text-red-500">
-        {{ errors.isActive }}
-      </small>
-    </div>
+        <div>
+          <div>
+            <label for="isEligibleApprover">Eligible Approver</label>
+          </div>
+          <AppToggleSwitch
+            inputId="isEligibleApprover"
+            data-testid="eligible-approver-toggle"
+            v-model="isEligibleApprover"
+          />
+        </div>
+      </FormGrid>
+    </fieldset>
   </form>
 </template>
 <style></style>

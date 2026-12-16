@@ -2,8 +2,9 @@ schema: spec-driven
 
 # Project context (Injected into every artifact, apply, and archive)
 context: |
-  1. Component & Utility Reuse:
-     Always inspect and reuse existing project utilities (e.g. dateUtils, filterUtils), shared components (e.g. DialogFooter, BaseTable, AppButton, ConfirmDialog), PrimeVue UI components (e.g. DatePicker, Dialog, FileUpload, Toast, Tag), and Pinia stores (authStore, permissionStore). Do not invent duplicate utility functions or parallel component abstractions.
+  1. Component & Utility Reuse and PrimeVue Encapsulation:
+     Always inspect and reuse existing project utilities (e.g. dateUtils, filterUtils), shared components (e.g. DialogFooter, BaseTable, AppButton, ConfirmDialog), and Pinia stores (authStore, permissionStore). Do not invent duplicate utility functions or parallel component abstractions.
+     PrimeVue encapsulation standard: Feature modules must NEVER import PrimeVue components directly (e.g., from 'primevue/*'). Instead, encapsulate all PrimeVue components inside src/shared/components/ (e.g., AppButton, AppCheckbox, AppTag, AppSelect, AppToast, AppInputText) and composables (useAppToast), maintaining centralized design token conformance and loose coupling.
   2. Preserve Existing Functionality:
      Do not break, regress, or alter established behavior or APIs unless explicitly specified in the change proposal. Maintain strict backwards compatibility.
   3. Pre-Commit Quality & Git Hook Compliance:
@@ -13,6 +14,15 @@ context: |
      - Unit tests and minimum 80% test coverage threshold (vitest run --coverage)
      - Production build verification (vite build)
      Commit messages must follow conventional commits and reference the Redmine issue ID (e.g., 'refs #404' or 'fixes #404').
+  4. Typography & Design Tokens:
+     Before implementing any component or page, review shraddha-portal/design.md and apply its documented design standards and tokens.
+     Define Poppins typography roles for new or explicitly changed UI, using rem sizes from 12px through a 36px maximum. Keep existing typography and component styling unchanged unless a change explicitly scopes a migration.
+     Treat shraddha-portal/design.md as the canonical token catalog. Reuse its documented typography, color, spacing, border, radius, shadow, transition, opacity, and z-index tokens. Before adding a token, explain why existing tokens do not fit and update design.md with the value and intended use.
+  5. Code Sizing & Modularity Rules:
+     All source files must adhere to ESLint architectural constraints:
+     - max-lines: maximum 300 lines per file (skipping blank lines and comments).
+     - max-lines-per-function: maximum 50 lines per function (skipping blank lines and comments).
+     Files and composables exceeding these limits must be decomposed into modular child components, sub-composables, and dedicated helper files.
 
 # Per-artifact rules
 rules:
@@ -22,6 +32,7 @@ rules:
   specs:
     - Define clear, testable requirement scenarios for both new and modified behaviors.
     - Include negative and regression scenarios to ensure existing features do not break.
+    - For typography, define text roles, responsive readability, rem-based zoom support, and regression scenarios for unchanged text.
   tasks:
     - Structure tasks to reuse existing building blocks before creating new files.
     - Always include pre-commit quality validation (type-check, lint, vitest coverage, and build) in the final verification tasks.
@@ -30,8 +41,9 @@ rules:
 operations:
   apply:
     guidance:
-      - Run unit tests and type checks regularly during task implementation.
-      - Ensure code passes pre-commit checks before marking tasks complete.
+      - "Run unit tests and type checks regularly during task implementation."
+      - "Ensure code passes pre-commit checks before marking tasks complete."
+      - "When applying in the frontend repository (shraddha-portal), implement strictly frontend tasks and mock fixtures. Never edit or touch backend code or microservices; backend changes are implemented separately in their dedicated backend repository."
   archive:
     guidance:
-      - Verify that all tasks in tasks.md are checked off and all unit tests pass before archiving
+      - "Verify that all tasks in tasks.md are checked off and all unit tests pass before archiving"

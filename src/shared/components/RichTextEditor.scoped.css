@@ -1,0 +1,118 @@
+/* One place for the editor chrome. PrimeVue's unlayered theme CSS outranks utilities, so these
+   selectors are scoped to the wrapper instead of `!` overrides on each element. */
+.rich-text-editor-container :deep(.p-editor) {
+  border: 1px solid var(--color-neutral-border);
+  border-radius: var(--radius-shr-4);
+  background: var(--color-neutral-surface);
+  position: relative;
+  overflow: visible;
+  font-family: var(--font-poppins);
+  transition: border-color var(--duration-shr-fast) var(--ease-shr-standard);
+}
+
+.rich-text-editor-container :deep(.p-editor:focus-within) {
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 1px var(--color-brand-primary);
+}
+
+.is-invalid .rich-text-editor-container :deep(.p-editor),
+.is-invalid .rich-text-editor-container :deep(.p-editor:focus-within) {
+  border-color: var(--color-semantic-error);
+  box-shadow: 0 0 0 1px var(--color-semantic-error);
+}
+
+.is-disabled .rich-text-editor-container :deep(.p-editor) {
+  background: var(--color-neutral-background);
+}
+
+.rich-text-editor-container :deep(.p-editor-toolbar.ql-toolbar) {
+  position: relative;
+  z-index: 20;
+  overflow: visible;
+  padding: var(--spacing-shr-sm);
+  border: 0;
+  border-bottom: 1px solid var(--color-neutral-divider);
+  background: var(--color-neutral-background);
+}
+
+.is-readonly .rich-text-editor-container :deep(.p-editor-toolbar) {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.has-custom-array-toolbar .rich-text-editor-container :deep(.p-editor-toolbar) {
+  display: none;
+}
+
+.rich-text-editor-container :deep(.ql-picker) {
+  font-size: var(--text-shr-sm);
+  color: var(--color-neutral-text);
+}
+
+.rich-text-editor-container :deep(.ql-picker-options) {
+  z-index: 50;
+  border: 1px solid var(--color-neutral-border);
+  border-radius: var(--radius-shr-4);
+  background: var(--color-neutral-surface);
+  box-shadow: var(--shadow-shr-raised);
+}
+
+/* Typed content is 14px, the same size the request preview shows it at once saved */
+.rich-text-editor-container :deep(.p-editor-content.ql-container) {
+  border: 0;
+  font-family: inherit;
+  font-size: var(--text-shr-sm);
+  color: var(--color-neutral-text);
+}
+
+.rich-text-editor-container :deep(.ql-editor) {
+  line-height: 1.5;
+}
+
+/* Heading sizes mirror RichTextContent, so the editor and the preview look the same */
+.rich-text-editor-container :deep(.ql-editor h1) {
+  font-size: var(--text-shr-xl);
+  font-weight: 700;
+}
+
+.rich-text-editor-container :deep(.ql-editor h2) {
+  font-size: var(--text-shr-lg);
+  font-weight: 700;
+}
+
+.rich-text-editor-container :deep(.ql-editor h3) {
+  font-size: var(--text-shr-md);
+  font-weight: 600;
+}
+
+.rich-text-editor-container :deep(.ql-editor img) {
+  max-width: 100%;
+  height: auto;
+}
+
+.rich-text-editor-container :deep(.ql-editor.ql-blank::before) {
+  font-style: normal;
+  color: var(--color-neutral-text-muted);
+}
+
+.rich-text-editor-container :deep(.ql-tooltip) {
+  z-index: 30;
+}
+
+/* The Snow tooltip has a fixed-width input, wider than the editor on a phone. Let it wrap and
+   shrink so the whole link input stays inside the editor. */
+.rich-text-editor-container :deep(.ql-tooltip:not(.ql-hidden)) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-shr-xs);
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: normal;
+}
+
+.rich-text-editor-container :deep(.ql-tooltip input[type='text']) {
+  flex: 1 1 8rem;
+  min-width: 0;
+  width: auto;
+}

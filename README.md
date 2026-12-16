@@ -4,6 +4,21 @@
 
 ---
 
+## 📖 Developer Guidelines & Newcomer Onboarding
+
+For the step-by-step developer guide on **Spec-Driven Development (OpenSpec)**, the **`shraddha-specs` Central Store**, **Redmine Integration**, and the **Network Mock API**, see:
+
+👉 **[Frontend Developer Guidelines (openspec/GUIDELINES.md)](openspec/GUIDELINES.md)**
+
+Key highlights for newcomers:
+
+- **Central Spec Store**: Register `shraddha-specs` (`openspec store register "E:\Projects\shraddha-specs"`).
+- **Redmine Automation**: Propose features simply with an Issue ID (`/opsx-propose <issueId>` or `npm run redmine <issueId>`).
+- **Network-Level Mock API**: Develop against real endpoint contracts (`VITE_USE_MOCK_API=true`) with 0 backend dependencies.
+- **Strict Quality Gates**: Pass `vue-tsc` type-checks, ESLint, 80%+ Vitest coverage, and production build before commit.
+
+---
+
 ## Tech Stack
 
 - **Framework**: Vue 3

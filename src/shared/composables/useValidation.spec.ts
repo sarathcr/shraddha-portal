@@ -39,6 +39,13 @@ describe('useValidation Composable', () => {
     over18.setFullYear(over18.getFullYear() - 25)
     validateField('dob', over18, 'Date of Birth')
     expect(validationErrors.value.dob).toBeUndefined()
+
+    // Test birthday later this year (decrement age branch)
+    const birthdayLaterThisYear = new Date()
+    birthdayLaterThisYear.setFullYear(birthdayLaterThisYear.getFullYear() - 18)
+    birthdayLaterThisYear.setMonth(birthdayLaterThisYear.getMonth() + 1)
+    validateField('dob', birthdayLaterThisYear, 'Date of Birth')
+    expect(validationErrors.value.dob).toBe('User must be at least 18 years old')
   })
 
   it('resets validation errors', () => {

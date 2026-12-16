@@ -1,41 +1,38 @@
 <script setup lang="ts">
-import BaseTable from '@/shared/components/BaseTable.vue'
-import HistoryDrawer from '@/shared/components/HistoryDrawer.vue'
-import Dialog from 'primevue/dialog'
-import AppButton from '@/shared/components/AppButton.vue'
-import ActionButton from '@/shared/components/ActionButton.vue'
-import ConfirmDialog from '@/shared/components/ConfirmDialog.vue'
-import ToggleSwitch from 'primevue/toggleswitch'
-import { useToast } from 'primevue/usetoast'
+import { MODULE_IDS } from '@/core/permissions/moduleIds'
 import { ref, computed, watch } from 'vue'
+import {
+  AppDialog,
+  BaseTable,
+  ConfirmDialog,
+  DialogFooter,
+  HistoryDrawer,
+  RecordActionMenu,
+} from '@/shared/components'
+import { useAppToast } from '@/shared/composables/useAppToast'
 import { useUsers } from '@/modules/roles/composables/useUser'
 import UserForm from './UserForm.vue'
-import { useValidation } from '@/shared/composables/useValidation'
+import UserImportDialog from './UserImportDialog.vue'
+import UserTableCell, { type UserCellField } from './UserTableCell.vue'
+import UsersTableEmpty from './UsersTableEmpty.vue'
+import UsersTableToolbar from './UsersTableToolbar.vue'
 import { useHistory } from '@/shared/composables/useHistory'
-import type { User, UserRole, OptionItem } from '@/modules/roles/types/user.types'
-import type { RowData } from '@/shared/types/baseTable.model'
-import { userSchema } from '@/modules/roles/schemas/userSchema'
-import * as yup from 'yup'
-import sortBy from 'lodash/sortBy'
-import DialogFooter from '@/shared/components/DialogFooter.vue'
+import type { User } from '@/modules/roles/types/user.types'
 import { useModulePermissions } from '@/shared/composables/useModulePermissions'
 import { useUserColumns } from '../composables/useUserColumns'
-import { hasUserChanges, buildUserPayload } from '../utils/userHelpers'
+import { useBulkUserDelete } from '../composables/useBulkUserDelete'
+import { executeUserFormSubmit } from '../utils/userFormSubmitHelpers'
+import { toEditableUser, userRoleNames } from '../utils/userHelpers'
+import { useUserEditGuards } from '../composables/useUserEditGuards'
 
-const MODULE_NAME: string = 'RolesAndAccess'
+const MODULE_ID = MODULE_IDS.RolesAndAccess
 
-const {
-  canCreate,
-  canUpdate,
-  canDelete,
-  canRead: canViewHistory,
-} = useModulePermissions(MODULE_NAME)
+const { canCreate, canUpdate, canDelete, canRead: canViewHistory } = useModulePermissions(MODULE_ID)
 
 const {
   users,
   roles,
   teams,
-  editingRows,
   isLoading,
   totalRecords,
   pageSize,
@@ -44,153 +41,113 @@ const {
   createUser,
   editUser,
   deleteUser,
+  deleteUsers,
   onLazyLoad,
-  onStatusToggle,
+  refreshUsers,
+  loadError,
 } = useUsers()
+const { selectedUsers, bulkDeleteDialogVisible, isBulkDeleting, confirmBulkDelete } =
+  useBulkUserDelete(deleteUsers)
 
-const { resetValidation, isSaveDisabled } = useValidation()
-
+const toast = useAppToast()
 const userFormDialogVisible = ref(false)
+const userSearchQuery = ref('')
+const importDialogVisible = ref(false)
+const isSavingUser = ref(false)
 const deleteDialogVisible = ref(false)
+const isDeletingUser = ref(false)
 const userToDelete = ref<User | null>(null)
 const editableUser = ref<User | null>(null)
 const originalUser = ref<User | null>(null)
+const isEditingUser = computed(() => originalUser.value !== null)
 const userFormRef = ref<InstanceType<typeof UserForm> | null>(null)
-const { historyDrawerVisible, historyData, loadHistory } = useHistory()
+const {
+  historyDrawerVisible,
+  historyData,
+  loading: historyLoading,
+  error: historyError,
+  historySubject,
+  loadHistory,
+} = useHistory()
+const CELL_FIELDS: UserCellField[] = ['name', 'email', 'team', 'designation', 'roles', 'isActive']
 
-const toast = useToast()
-
-const createRoles = ref<OptionItem[]>([])
-
-watch(userFormDialogVisible, (isVisible) => {
-  if (isVisible) {
-    document.body.classList.add('no-scroll')
-  } else {
-    document.body.classList.remove('no-scroll')
-    setTimeout(() => {
-      const tabHeader = document.querySelector('.p-tablist') as HTMLElement | null
-      if (tabHeader) {
-        tabHeader.style.display = 'none'
-        void tabHeader.offsetHeight
-        tabHeader.style.display = ''
-      }
-    }, 50)
-  }
-})
-
-const ensureLookupsLoaded = async (): Promise<void> => {
-  if (roles.value.length === 0 || teams.value.length === 0) {
-    await fetchInitialData()
-  }
+// Dialogs open immediately; role/team lists load in the background while the form is disabled
+const lookupsLoading = ref(false)
+let lookupsRequest: Promise<void> | null = null
+const ensureLookupsLoaded = (): Promise<void> => {
+  // Always re-sync so newly created roles/teams appear; only show the skeleton on first load
+  const hasData = roles.value.length > 0 && teams.value.length > 0
+  lookupsRequest ??= (async () => {
+    lookupsLoading.value = !hasData
+    try {
+      await fetchInitialData()
+    } finally {
+      lookupsLoading.value = false
+      lookupsRequest = null
+    }
+  })()
+  return lookupsRequest
 }
 
-const openCreateUserDialog = async (): Promise<void> => {
-  await ensureLookupsLoaded()
-  createRoles.value = roles.value.filter((r: OptionItem) => !r.isCommitteeRole)
-
+const onAddNewUser = async (): Promise<void> => {
+  editableUser.value = null
+  originalUser.value = null
   userFormDialogVisible.value = true
   userFormRef.value?.resetForm()
+  await ensureLookupsLoaded()
+}
+
+const applyUserSearch = (query = userSearchQuery.value): void => {
+  const search = query.trim()
+  void onLazyLoad({
+    first: 0,
+    rows: pageSize.value,
+    filters: search ? ({ search: { value: search } } as never) : undefined,
+    sortField: null,
+    sortOrder: null,
+  })
+}
+
+const openImportDialog = async (): Promise<void> => {
+  importDialogVisible.value = true
+  await ensureLookupsLoaded()
 }
 
 const handleUserFormSubmit = async (payload: User): Promise<void> => {
-  const success = await createUser(payload)
-  if (success) userFormDialogVisible.value = false
+  if (isSavingUser.value) return
+  isSavingUser.value = true
+  try {
+    const success = await executeUserFormSubmit({
+      payload,
+      originalUser: originalUser.value,
+      editableUser: editableUser.value,
+      createUser,
+      editUser,
+      teams: teams.value,
+      roles: roles.value,
+      toast,
+    })
+    if (success) userFormDialogVisible.value = false
+  } finally {
+    isSavingUser.value = false
+  }
 }
 
 const handleUserFormCancel = (): void => {
   userFormDialogVisible.value = false
-}
-
-const onEdit = async (row: User): Promise<void> => {
-  await ensureLookupsLoaded()
-  originalUser.value = JSON.parse(JSON.stringify(row))
-
-  const selectedRoleIds =
-    row.roles && Array.isArray(row.roles)
-      ? row.roles.map((r: any) => (typeof r === 'string' ? r : r.roleId || r.id))
-      : []
-
-  editableUser.value = {
-    ...row,
-    teamId: row.teamId ?? undefined,
-    roleId: row.roleId ?? undefined,
-    roles: selectedRoleIds,
-    isActive: row.isActive ?? true,
-  }
-  editingRows.value = [row]
-}
-
-const onSave = async (newData: RowData): Promise<void> => {
-  if (!editableUser.value) return
-  const newRoleIds = Array.isArray(newData.roles) ? sortBy(newData.roles) : []
-  const originalTeamName =
-    teams.value.find((t) => t.value === originalUser.value?.teamId)?.label ?? null
-
-  if (
-    !hasUserChanges(
-      originalUser.value,
-      newData,
-      originalTeamName,
-      newRoleIds,
-      editableUser.value.isActive,
-    )
-  ) {
-    toast.add({
-      severity: 'info',
-      summary: 'No Changes',
-      detail: 'No modifications were made.',
-      life: 3000,
-    })
-    editingRows.value = []
-    editableUser.value = null
-    originalUser.value = null
-    resetValidation()
-    return
-  }
-  const dataToValidate = {
-    name: newData.name,
-    employeeId: newData.employeeId,
-    dob: newData.dob,
-    email: newData.email,
-    team: newData.team,
-    roles: Array.isArray(newData.roles)
-      ? newData.roles
-          .map((id: string) => roles.value.find((r: any) => r.value === id)?.label ?? '')
-          .join(', ')
-      : '',
-    status: editableUser.value.isActive,
-  }
-
-  try {
-    await userSchema.validate(dataToValidate, { abortEarly: false })
-
-    const teamId = teams.value.find((t) => t.label === newData.team)?.value
-    const userToSave = buildUserPayload(editableUser.value, newData, newRoleIds, teamId)
-    await editUser(userToSave)
-  } catch (validationError) {
-    if (validationError instanceof yup.ValidationError) {
-      validationError.inner.forEach((err) => {
-        console.error(`Validation error for ${err.path}: ${err.message}`)
-        toast.add({
-          severity: 'error',
-          summary: 'Validation Error',
-          detail: `${err.message}`,
-          life: 5000,
-        })
-      })
-    }
-  }
-}
-
-const onCancel = (): void => {
-  if (originalUser.value) {
-    const index = users.value.findIndex((u) => u.id === originalUser.value!.id)
-    if (index !== -1) users.value[index] = originalUser.value
-  }
-  editingRows.value = []
   editableUser.value = null
   originalUser.value = null
-  resetValidation()
+}
+
+const guards = useUserEditGuards(canUpdate, originalUser, selectedUsers)
+
+const onEdit = async (row: User): Promise<void> => {
+  originalUser.value = JSON.parse(JSON.stringify(row))
+  editableUser.value = toEditableUser(row, teams.value)
+  userFormDialogVisible.value = true
+  await ensureLookupsLoaded()
+  // Once teams arrive, re-resolve the team for the user still being edited
+  if (originalUser.value?.id === row.id) editableUser.value = toEditableUser(row, teams.value)
 }
 
 const handleDeleteConfirmation = (row: User): void => {
@@ -199,202 +156,175 @@ const handleDeleteConfirmation = (row: User): void => {
 }
 
 const onPerformDelete = async (): Promise<void> => {
-  if (userToDelete.value) {
+  if (!userToDelete.value || isDeletingUser.value) return
+  isDeletingUser.value = true
+  try {
     const success = await deleteUser(userToDelete.value)
     if (success) {
       deleteDialogVisible.value = false
       userToDelete.value = null
     }
+  } finally {
+    isDeletingUser.value = false
   }
 }
 
-const handleStatusClick = async (
-  user: User | null,
-  newValue: boolean,
-  event: Event,
-): Promise<void> => {
-  if (!user) return
-  event.preventDefault()
-
-  try {
-    const success = await onStatusToggle(user, newValue)
-    if (success) {
-      user.isActive = newValue
-    }
-  } catch (error) {
-    console.error('Status toggle failed:', error)
-  }
-}
-
-const { columns, isStatusDisabled } = useUserColumns(teams, roles)
+const { columns, isStatusDisabled } = useUserColumns()
 
 const showHistoryDrawer = async (row: User): Promise<void> => {
-  await loadHistory('user', row.id)
+  await loadHistory('user', row.id, {
+    kind: 'user',
+    name: row.name,
+    meta: [row.employeeId].filter(Boolean),
+    roles: userRoleNames(row),
+  })
 }
 
 const normalUserRoleId = computed((): string | null => {
   return roles.value.find((r) => r.label === 'Normal User')?.value ?? null
 })
+
+// Force a reflow of the tab header after a dialog closes so it repaints correctly
+const reflowTabHeader = (): void => {
+  const tabHeader = document.querySelector('.p-tablist') as HTMLElement | null
+  if (!tabHeader) return
+  tabHeader.style.display = 'none'
+  void tabHeader.offsetHeight
+  tabHeader.style.display = ''
+}
+
+watch(
+  [userFormDialogVisible, deleteDialogVisible, importDialogVisible, bulkDeleteDialogVisible],
+  (states) => {
+    const anyOpen = states.some(Boolean)
+    document.body.classList.toggle('no-scroll', anyOpen)
+    if (!anyOpen) setTimeout(reflowTabHeader, 50)
+  },
+)
+
+defineExpose({ onAddNewUser })
 </script>
 
 <template>
-  <div class="space-y-4 h-full">
-    <Dialog
+  <div class="min-w-0 h-full space-y-4">
+    <AppDialog
+      :draggable="false"
       v-model:visible="userFormDialogVisible"
-      header="Create User"
-      :style="{ width: '50rem' }"
+      :header="isEditingUser ? 'Edit User' : 'Create User'"
+      :style="{ width: 'min(50rem, calc(100vw - 2rem))' }"
+      :breakpoints="{ '640px': 'calc(100vw - 2rem)' }"
       modal
       @hide="handleUserFormCancel"
     >
-      <div class="relative flex flex-col">
+      <div class="relative flex max-h-[min(70vh,40rem)] flex-col overflow-y-auto">
         <UserForm
-          class="flex-1 overflow-y-auto p-4"
+          class="flex-1 overflow-y-auto"
           ref="userFormRef"
-          :roles="createRoles"
+          :roles="roles"
           :teams="teams"
-          :is-loading="isLoading"
+          :initial-data="editableUser ?? undefined"
+          :status-disabled="isEditingUser && originalUser ? isStatusDisabled(originalUser) : false"
+          :editing-self="guards.isEditingSelf.value"
+          :is-loading="isSavingUser || lookupsLoading"
+          :show-skeleton="lookupsLoading"
           @submit="handleUserFormSubmit"
           @cancel="handleUserFormCancel"
         />
+      </div>
+      <template #footer>
         <DialogFooter
           @cancel="handleUserFormCancel"
           @submit="userFormRef?.onSubmit && userFormRef.onSubmit()"
+          :saveLoading="isSavingUser"
+          :saveDisabled="isSavingUser || lookupsLoading"
         />
-      </div>
-    </Dialog>
+      </template>
+    </AppDialog>
+
+    <UserImportDialog
+      v-model:visible="importDialogVisible"
+      :teams="teams"
+      :teams-loading="lookupsLoading"
+      @imported="refreshUsers"
+    />
+
     <ConfirmDialog
       v-model:visible="deleteDialogVisible"
       message="Are you sure you want to delete this user?"
+      :loading="isDeletingUser"
       @confirm="onPerformDelete"
     />
+    <ConfirmDialog
+      v-model:visible="bulkDeleteDialogVisible"
+      :message="`Are you sure you want to delete the selected ${selectedUsers.length} users? This action cannot be undone.`"
+      :confirmLabel="isBulkDeleting ? 'Deleting…' : 'Delete users'"
+      :loading="isBulkDeleting"
+      @confirm="confirmBulkDelete"
+    />
+
     <BaseTable
+      class="roles-users-table"
       :columns="columns"
       :rows="users"
       :totalRecords="totalRecords"
       :rowsPerPage="pageSize"
-      :editableRow="editingRows[0] as RowData"
       :loading="isLoading"
       :statusOptions="statusOptions"
       :unremovableRoleId="normalUserRoleId"
-      @save="onSave"
-      @cancel="onCancel"
-      @lazy:load="onLazyLoad"
+      :selectable="canDelete"
+      v-model:selectedRows="selectedUsers"
       :paginator="true"
-      :saveDisabled="isSaveDisabled"
+      @lazy:load="onLazyLoad"
     >
       <template #table-header>
-        <div class="flex items-center justify-between gap-2.5 w-full flex-wrap sm:flex-nowrap">
-          <div class="flex items-center gap-2">
-            <span class="text-xs sm:text-sm font-bold text-slate-800">User Accounts</span>
-            <span class="text-xs font-medium text-slate-400">({{ totalRecords }} total)</span>
-          </div>
-          <AppButton
-            v-if="canCreate"
-            label="New User"
-            icon="pi pi-plus"
-            @click="openCreateUserDialog"
-          />
-        </div>
+        <UsersTableToolbar
+          v-model="userSearchQuery"
+          :selected-count="selectedUsers.length"
+          :can-create="canCreate"
+          :can-delete="canDelete"
+          @search="applyUserSearch"
+          @bulk-delete="bulkDeleteDialogVisible = true"
+          @import="openImportDialog"
+          @new-user="onAddNewUser"
+        />
       </template>
-      <template #body-name="{ row }">
-        <div class="flex items-center gap-3">
-          <div
-            class="size-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs"
-          >
-            {{ row.name ? row.name.slice(0, 2).toUpperCase() : 'U' }}
-          </div>
-          <div class="flex flex-col">
-            <span class="text-xs sm:text-sm font-semibold text-slate-800">{{ row.name }}</span>
-            <span class="text-[11px] text-slate-400 font-mono">{{ row.employeeId }}</span>
-          </div>
-        </div>
+      <template #empty>
+        <UsersTableEmpty :load-error="loadError" :searching="!!userSearchQuery.trim()" />
       </template>
-      <template #body-email="{ row }">
-        <span class="text-xs text-slate-600 flex items-center gap-1.5 truncate">
-          <i class="pi pi-envelope text-[11px] text-slate-400"></i>
-          {{ row.email }}
-        </span>
-      </template>
-      <template #body-team="{ row }">
-        <span
-          v-if="row.team"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50/80 text-indigo-700 border border-indigo-200/60"
-        >
-          <span class="size-1.5 rounded-full bg-indigo-500"></span>
-          {{ row.team }}
-        </span>
-        <span v-else class="text-xs text-slate-400 italic">Unassigned</span>
-      </template>
-      <template #body-roles="{ row }">
-        <div v-if="row.roles && row.roles.length" class="flex flex-wrap gap-1.5">
-          <Tag
-            v-for="role in row.roles.length === 1
-              ? row.roles
-              : row.roles.filter((r: UserRole) => r.role !== 'Normal User')"
-            :key="role.roleId"
-            :value="role.role"
-            :severity="
-              role.role === 'Admin' || role.role === 'AdminHR'
-                ? 'info'
-                : role.role === 'Normal User'
-                  ? 'secondary'
-                  : 'warn'
-            "
-            class="!text-[11px] !py-0.5 !px-2 font-semibold"
-          />
-        </div>
-        <div v-else class="text-xs text-slate-400">N/A</div>
-      </template>
-      <template #body-isActive="{ row }">
-        <div
-          tabindex="-1"
-          v-tooltip.focus.left="
-            isStatusDisabled(row) ? 'This user is under the current active committee' : ''
-          "
-        >
-          <ToggleSwitch
-            v-if="editingRows.includes(row)"
-            :modelValue="editableUser?.isActive"
-            @update:modelValue="
-              (val: boolean) => {
-                if (editableUser) editableUser.isActive = val
-              }
-            "
-            :disabled="isStatusDisabled(row)"
-          />
-          <ToggleSwitch
-            v-else
-            :modelValue="row.isActive"
-            @click.stop="(e: Event) => handleStatusClick(row, !row.isActive, e)"
-            :disabled="isStatusDisabled(row)"
-          />
-        </div>
+      <template v-for="field in CELL_FIELDS" :key="field" #[`body-${field}`]="{ row }">
+        <UserTableCell :field="field" :row="row as User" :role-options="roles" />
       </template>
 
       <template #actions="{ row }">
-        <div class="flex items-center gap-1">
-          <ActionButton
-            v-if="canViewHistory"
-            icon="pi pi-history"
-            title="View History"
-            @click="showHistoryDrawer(row)"
-          />
-          <ActionButton
-            v-if="canUpdate"
-            icon="pi pi-pencil"
-            title="Edit User"
-            @click="onEdit(row as User)"
-          />
-          <ActionButton
-            v-if="canDelete"
-            icon="pi pi-trash"
-            title="Delete User"
-            variant="danger"
-            @click="handleDeleteConfirmation(row as User)"
-          />
-        </div>
+        <RecordActionMenu
+          class="flex justify-start"
+          :title="`Actions for ${row.name}`"
+          :can-update="canUpdate"
+          :edit-disabled-reason="guards.lockedReason(row as User)"
+          :delete-disabled-reason="guards.lockedReason(row as User)"
+          :can-delete="canDelete"
+          :is-bulk-deleting="isBulkDeleting"
+          :can-view-history="canViewHistory"
+          @edit="onEdit(row as User)"
+          @history="showHistoryDrawer(row as User)"
+          @delete="handleDeleteConfirmation(row as User)"
+        />
       </template>
     </BaseTable>
-    <HistoryDrawer v-model:visible="historyDrawerVisible" :historyData="historyData" />
+    <HistoryDrawer
+      v-model:visible="historyDrawerVisible"
+      :historyData="historyData"
+      :loading="historyLoading"
+      :error="historyError"
+      title="User History"
+      :subject="historySubject"
+    />
   </div>
 </template>
+
+<style scoped>
+.roles-users-table :deep(.p-datatable-tbody > tr > td),
+.roles-users-table :deep(.p-datatable-tbody > tr > td *) {
+  font-weight: 400 !important;
+}
+</style>

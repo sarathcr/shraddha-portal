@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <style>
+  .b { animation: rise 4.8s ease-in infinite; transform-box: fill-box; transform-origin: center; }
+  .s { animation: twinkle 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .spec { animation: shimmer 3.6s ease-in-out infinite; }
+  @keyframes rise { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: 1 } 100% { transform: translateY(-26px); opacity: 0 } }
+  @keyframes twinkle { 0%, 100% { transform: scale(.2); opacity: 0 } 50% { transform: scale(1); opacity: 1 } }
+  @keyframes shimmer { 0%, 100% { stroke-opacity: .45 } 50% { stroke-opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+
+      .heart { animation: beat 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 60%; }
+      .hands { animation: lift 3.6s ease-in-out infinite; }
+      @keyframes beat { 0%, 40%, 100% { transform: scale(1) } 15% { transform: scale(1.1) } 28% { transform: scale(.97) } }
+      @keyframes lift { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+  </style>
+  <defs>
+    <linearGradient id="charity-body" x1="60" y1="60" x2="270" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9EDCF8"/>
+      <stop offset=".35" stop-color="#74C7F0"/>
+      <stop offset=".7" stop-color="#7D8FDE"/>
+      <stop offset="1" stop-color="#4457A5"/>
+    </linearGradient>
+    <linearGradient id="charity-rim" x1="60" y1="60" x2="270" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3EA6D7"/>
+      <stop offset="1" stop-color="#2F3E78"/>
+    </linearGradient>
+    <linearGradient id="charity-channel" x1="60" y1="60" x2="270" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#E9ECF7" stop-opacity=".35"/>
+    </linearGradient>
+    <filter id="charity-shadow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="400" height="400">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="charity-soft" filterUnits="userSpaceOnUse" x="-40" y="-40" width="400" height="400">
+      <feGaussianBlur stdDeviation="1.4"/>
+    </filter>
+    <!-- Glossy bevel: specular light from top-left + inner shadow bottom-right -->
+    <filter id="charity-glass" filterUnits="userSpaceOnUse" x="-40" y="-40" width="400" height="400" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="bump"/>
+      <feSpecularLighting in="bump" surfaceScale="7" specularConstant="1.15" specularExponent="34" lighting-color="#FFFFFF" result="spec">
+        <fePointLight x="30" y="10" z="260"/>
+      </feSpecularLighting>
+      <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn"/>
+      <feOffset in="SourceAlpha" dx="4" dy="6" result="off"/>
+      <feGaussianBlur in="off" stdDeviation="5" result="offBlur"/>
+      <feComposite in="SourceAlpha" in2="offBlur" operator="out" result="innerMask"/>
+      <feFlood flood-color="#2F3E78" flood-opacity=".45"/>
+      <feComposite in2="innerMask" operator="in" result="innerShadow"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="innerShadow"/>
+        <feMergeNode in="specIn"/>
+      </feMerge>
+    </filter>
+    <path id="charity-p0" d="M66 208V246Q108 272 160 266Q212 272 254 246V208"/>
+    <path id="charity-p1" d="M160 186C110 153 92 129 92 106C92 86 107 73 125 73C140 73 152 83 160 96C168 83 180 73 195 73C213 73 228 86 228 106C228 129 210 153 160 186Z"/>
+  </defs>
+  <g class="hands">
+    <use href="#charity-p0" stroke="#4457A5" stroke-opacity=".28" stroke-width="30" transform="translate(4 18)" filter="url(#charity-shadow)"/>
+    <use href="#charity-p0" stroke="#74C7F0" stroke-opacity=".35" stroke-width="26" transform="translate(-6 12)" filter="url(#charity-shadow)"/>
+    <g filter="url(#charity-glass)">
+      <use href="#charity-p0" stroke="url(#charity-rim)" stroke-opacity=".9" stroke-width="34"/>
+      <use href="#charity-p0" stroke="url(#charity-body)" stroke-opacity=".95" stroke-width="30"/>
+    </g>
+    <use href="#charity-p0" stroke="url(#charity-channel)" stroke-width="15"/>
+    <use href="#charity-p0" stroke="url(#charity-body)" stroke-opacity=".55" stroke-width="9"/>
+    <use href="#charity-p0" class="spec" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5" transform="translate(-6 -7)" filter="url(#charity-soft)"/>
+    
+  </g>
+  <g class="heart">
+    <use href="#charity-p1" stroke="#4457A5" stroke-opacity=".28" stroke-width="30" transform="translate(4 18)" filter="url(#charity-shadow)"/>
+    <use href="#charity-p1" stroke="#74C7F0" stroke-opacity=".35" stroke-width="26" transform="translate(-6 12)" filter="url(#charity-shadow)"/>
+    <g filter="url(#charity-glass)">
+      <use href="#charity-p1" stroke="url(#charity-rim)" stroke-opacity=".9" stroke-width="34"/>
+      <use href="#charity-p1" stroke="url(#charity-body)" stroke-opacity=".95" stroke-width="30"/>
+    </g>
+    <use href="#charity-p1" stroke="url(#charity-channel)" stroke-width="15"/>
+    <use href="#charity-p1" stroke="url(#charity-body)" stroke-opacity=".55" stroke-width="9"/>
+    <use href="#charity-p1" class="spec" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5" transform="translate(-6 -7)" filter="url(#charity-soft)"/>
+    
+  </g>
+  <g fill="#FFFFFF" fill-opacity=".85">
+    <circle class="b" style="animation-delay:0.00s" cx="120" cy="120" r="2.6"/>
+    <circle class="b" style="animation-delay:-0.95s" cx="196" cy="116" r="1.6"/>
+    <circle class="b" style="animation-delay:-1.90s" cx="160" cy="150" r="2"/>
+    <circle class="b" style="animation-delay:-2.85s" cx="138" cy="100" r="1.3"/>
+    <circle class="b" style="animation-delay:-3.80s" cx="180" cy="136" r="2.2"/>
+  </g>
+  <g fill="#FFFFFF">
+    <path class="s" style="animation-delay:0.0s" d="M252 72C254 81 255 82 264 84C255 86 254 87 252 96C250 87 249 86 240 84C249 82 250 81 252 72Z"/>
+    <path class="s" style="animation-delay:-1.6s" d="M68 87.6C69.4 93.9 70.1 94.6 76.4 96C70.1 97.4 69.4 98.1 68 104.4C66.6 98.1 65.9 97.4 59.6 96C65.9 94.6 66.6 93.9 68 87.6Z"/>
+  </g>
+</svg>

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
-import ActionButton from '@/shared/components/ActionButton.vue'
+import { ActionButton } from '@/shared/components'
 
 const meta: Meta<typeof ActionButton> = {
   title: 'Shared/ActionButton',

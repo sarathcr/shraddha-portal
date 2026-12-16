@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
-import ConfirmDialog from '@/shared/components/ConfirmDialog.vue'
+import { ConfirmDialog } from '@/shared/components'
 
 const meta: Meta<typeof ConfirmDialog> = {
   title: 'Shared/ConfirmDialog',
@@ -35,6 +35,6 @@ export const WarningConfirmation: Story = {
     confirmLabel: 'OK',
     cancelLabel: 'Cancel',
     confirmVariant: 'danger',
-    iconClass: 'text-yellow-500 text-3xl',
+    iconClass: 'text-yellow-500 text-shr-3xl',
   },
 }

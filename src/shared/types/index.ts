@@ -1,11 +1,13 @@
 export * from './baseTable.types'
 export * from './history.types'
+export * from './advancedFilter.types'
+export * from './appCard.types'
 
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success?: boolean
   succeeded?: boolean
   message?: string
-  data?: T
+  data?: T | null
   statusCode?: number
   pageNumber?: number
   pageSize?: number

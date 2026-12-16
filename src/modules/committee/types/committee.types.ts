@@ -103,13 +103,15 @@ export interface CommitteeUser {
   userName?: string
   name?: string
   value?: string
+  roleId?: string
+  role?: string
+  email?: string
   roles?: {
     role: string
     roleId: string
   }[]
 }
 export interface CommitteeFormData {
-  year: string
   startDate: Date | null
   endDate: Date | null
   isActive: boolean
@@ -122,8 +124,8 @@ export interface CommitteeFormData {
 export type CommitteeLazyLoadEvent = {
   first: number
   rows: number
-  filters: any
+  filters?: Record<string, unknown>
   sortField?: string | ((item: unknown) => string) | null
   sortOrder?: 0 | 1 | -1 | null
-  multiSortMeta?: any
+  multiSortMeta?: unknown[] | null
 }

@@ -1,20 +1,30 @@
-import { ref, reactive, computed } from 'vue'
-import { formatDateForAPI, parseDDMMYYYY } from '@/utils/dateUtils'
+import { ref, computed } from 'vue'
+import { parseCalendarDate } from '@/shared/utils/dateUtils'
 import { useAuthStore } from '@/core/auth/authStore'
+import { getUserIdFromToken } from '@/core/auth/tokenUtils'
 import { usePermissionStore } from '@/core/permissions/permissionStore'
-import { ProfileService, resolveAvatarUrl, type UserResponseDto } from '../services/profileService'
+import { ProfileService, resolveAvatarUrl } from '../services/profileService'
+import {
+  sharedProfile,
+  loadStatus,
+  fetchProfile,
+  filterDisplayRoles,
+  resetProfileOnUserChange,
+  toCanonicalDate,
+} from './profileState'
+import { buildProfileUpdate, type ProfileEdits } from './profileUpdate'
 
-export interface UserProfile {
-  id?: string
-  name: string
-  email: string
-  role: string
-  roles?: string[]
-  phone: string
-  dob: string | null
-  avatarUrl: string | null
-  rawUserData?: UserResponseDto | null
-}
+export { filterDisplayRoles, resetSharedProfile } from './profileState'
+export type { UserProfile, ProfileLoadStatus } from './profileState'
+export type { ProfileEdits } from './profileUpdate'
+
+const canLoadImage = (url: string): Promise<boolean> =>
+  new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(true)
+    img.onerror = () => resolve(false)
+    img.src = url
+  })
 
 export interface AvatarValidationResult {
   valid: boolean
@@ -26,82 +36,13 @@ export interface PasswordChangeResult {
   message: string
 }
 
-function getUserIdFromToken(token: string | null): string | null {
-  if (!token) return null
-  try {
-    const parts = token.split('.')
-    if (parts.length < 2) return null
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
-    const payload = JSON.parse(
-      decodeURIComponent(
-        atob(base64)
-          .split('')
-          .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-          .join(''),
-      ),
-    )
-    return (
-      payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ||
-      payload.nameid ||
-      payload.sub ||
-      payload.id ||
-      null
-    )
-  } catch {
-    return null
-  }
-}
-
-export function filterDisplayRoles(roles: string[]): string[] {
-  if (!roles || roles.length === 0) return []
-  return roles.filter((r) => r && r.toLowerCase().replace(/\s+/g, '') !== 'normaluser')
-}
-
-const createDefaultProfile = (): UserProfile => {
-  let authUser: { id?: string; name?: string; email?: string; avatarUrl?: string | null } | null =
-    null
-  try {
-    const authStore = useAuthStore()
-    authUser = authStore.user
-  } catch {
-    // Pinia not yet active in test or outside Vue context
-  }
-
-  let defaultRoles = ['Admin HR']
-  try {
-    const permStore = usePermissionStore()
-    if (permStore.userPermissions.length > 0) {
-      const permRoles = Array.from(
-        new Set(permStore.userPermissions.map((p) => p.role).filter(Boolean)),
-      )
-      defaultRoles = filterDisplayRoles(permRoles)
-    }
-  } catch {
-    // Pinia not yet active
-  }
-
-  return {
-    id: authUser?.id,
-    name: authUser?.name || 'System Administrator',
-    email: authUser?.email || 'admin@shraddha.com',
-    role: defaultRoles.join(', '),
-    roles: defaultRoles,
-    phone: '+91 98765 43210',
-    dob: '15-05-1995',
-    avatarUrl: authUser?.avatarUrl || null,
-  }
-}
-
-const sharedProfile = reactive<UserProfile>(createDefaultProfile())
-let inFlightFetchPromise: Promise<void> | null = null
-
-export function resetSharedProfile(): void {
-  inFlightFetchPromise = null
-  Object.assign(sharedProfile, createDefaultProfile())
-}
-
 export function useProfile() {
   const profile = sharedProfile
+  try {
+    resetProfileOnUserChange()
+  } catch {
+    // Pinia not active yet; the watcher is attached on the next call
+  }
 
   const displayRoles = computed((): string[] => {
     return filterDisplayRoles(
@@ -113,64 +54,7 @@ export function useProfile() {
 
   const isEditProfileOpen = ref(false)
   const isChangePasswordOpen = ref(false)
-  const isLoading = ref(false)
-
-  const fetchProfile = async (force = false): Promise<void> => {
-    // 1. If a fetch is currently in-flight, return the existing promise so duplicate requests are merged!
-    if (inFlightFetchPromise) {
-      return inFlightFetchPromise
-    }
-
-    // 2. If data is already populated and not forced, return immediately
-    if (!force && sharedProfile.avatarUrl && sharedProfile.id) {
-      return
-    }
-
-    inFlightFetchPromise = (async () => {
-      try {
-        const authStore = useAuthStore()
-        const userId = getUserIdFromToken(authStore.accessToken)
-        if (!userId) return
-
-        isLoading.value = true
-        const userData = await ProfileService.getProfile(userId)
-        if (userData) {
-          sharedProfile.id = userData.id
-          sharedProfile.rawUserData = userData
-          sharedProfile.name = userData.name || sharedProfile.name
-          sharedProfile.email = userData.email || sharedProfile.email
-          if (userData.dob) {
-            sharedProfile.dob = userData.dob
-          }
-          if (userData.roles && userData.roles.length > 0) {
-            const roleNames = userData.roles.map((r) => r.roleName)
-            const filtered = filterDisplayRoles(roleNames)
-            sharedProfile.roles = filtered
-            sharedProfile.role = filtered.join(', ')
-          }
-          if (userData.avatarUrl) {
-            const resolved = resolveAvatarUrl(userData.avatarUrl)
-            sharedProfile.avatarUrl = resolved
-            authStore.setAvatar(resolved)
-          }
-          authStore.setUser({
-            id: userData.id,
-            name: sharedProfile.name,
-            email: sharedProfile.email,
-            avatarUrl: sharedProfile.avatarUrl,
-          })
-        }
-      } catch (err) {
-        // In development or testing without active backend, keep initial state
-        console.warn('Failed to fetch profile from server:', err)
-      } finally {
-        isLoading.value = false
-        inFlightFetchPromise = null
-      }
-    })()
-
-    return inFlightFetchPromise
-  }
+  const isLoading = computed(() => loadStatus.value === 'loading')
 
   const validateAvatar = (file: File): AvatarValidationResult => {
     const validTypes = ['image/png', 'image/jpeg', 'image/jpg']
@@ -208,13 +92,19 @@ export function useProfile() {
     try {
       const result = await ProfileService.uploadAvatar(file)
       if (result && result.avatarUrl) {
-        if (profile.avatarUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(profile.avatarUrl)
-        }
         const resolved = resolveAvatarUrl(result.avatarUrl)
-        profile.avatarUrl = resolved
+        const previewUrl = profile.avatarUrl
+        // Persist the server URL for the session either way, but only swap the on-screen
+        // preview once the image actually loads; otherwise the avatar would vanish.
+        const loadable = resolved ? await canLoadImage(resolved) : false
         const authStore = useAuthStore()
-        authStore.setAvatar(resolved)
+        if (loadable) {
+          profile.avatarUrl = resolved
+          authStore.setAvatar(resolved)
+          if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl)
+        } else {
+          console.warn('Uploaded avatar could not be loaded from', resolved)
+        }
       }
     } catch (err) {
       console.warn('Avatar upload network call encountered error:', err)
@@ -223,41 +113,33 @@ export function useProfile() {
     return { valid: true }
   }
 
-  const updateProfile = async (details: {
-    name: string
-    phone: string
-    dob: Date | string | null
-  }): Promise<void> => {
-    profile.name = details.name.trim()
-    profile.phone = details.phone.trim()
-
-    let dobString = ''
-    if (details.dob instanceof Date) {
-      dobString = formatDateForAPI(details.dob)
-      profile.dob = dobString
-    } else if (typeof details.dob === 'string' && details.dob.trim()) {
-      dobString = details.dob.trim()
-      profile.dob = dobString
-    } else {
-      profile.dob = null
-    }
-
+  const updateProfile = async (edits: ProfileEdits): Promise<void> => {
     try {
       const authStore = useAuthStore()
       const userId = profile.id || getUserIdFromToken(authStore.accessToken)
-      if (userId && profile.rawUserData) {
-        await ProfileService.updateProfile(userId, {
-          name: profile.name,
-          employeeId: profile.rawUserData.employeeId,
-          email: profile.email,
-          dob: dobString || profile.rawUserData.dob,
-          teamId: Number(profile.rawUserData.teamId) || 1,
-          roles: profile.rawUserData.roles?.map((r) => r.roleId) || ['7'],
-          isActive: profile.rawUserData.isActive ?? true,
-        })
-      }
+      if (!userId) throw new Error('Unable to identify the current user. Please sign in again.')
+      if (!profile.rawUserData) await fetchProfile(true)
+      if (!profile.rawUserData) throw new Error('Unable to load your profile. Please try again.')
+
+      const rawUserData = profile.rawUserData
+      const payload = buildProfileUpdate(rawUserData, edits)
+      await ProfileService.updateProfile(userId, payload)
+
+      const { name, phoneNumber, dob, joinedDate } = payload
+      profile.name = name
+      profile.phone = phoneNumber
+      profile.dob = toCanonicalDate(dob)
+      profile.joinedDate = toCanonicalDate(joinedDate)
+      profile.rawUserData = { ...rawUserData, name, phoneNumber, dob, joinedDate }
+      authStore.setUser({
+        id: userId,
+        name,
+        email: profile.email,
+        avatarUrl: profile.avatarUrl,
+      })
     } catch (err) {
       console.warn('Failed to update profile on backend:', err)
+      throw err
     } finally {
       isEditProfileOpen.value = false
     }
@@ -305,9 +187,8 @@ export function useProfile() {
     }
   }
 
-  const getParsedDOB = (): Date | null => {
-    return parseDDMMYYYY(profile.dob ?? undefined)
-  }
+  const getParsedDOB = (): Date | null => parseCalendarDate(profile.dob)
+  const getParsedJoinedDate = (): Date | null => parseCalendarDate(profile.joinedDate)
 
   return {
     profile,
@@ -315,11 +196,24 @@ export function useProfile() {
     isEditProfileOpen,
     isChangePasswordOpen,
     isLoading,
+    loadStatus,
     fetchProfile,
     validateAvatar,
     handleAvatarUpload,
     updateProfile,
     changePassword,
     getParsedDOB,
+    getParsedJoinedDate,
   }
+}
+
+/**
+ * Reloads the signed-in user's profile (header, account menu and profile page roles) and their
+ * permissions (sidebar and access checks), e.g. after their own role assignments change.
+ */
+export async function refreshSignedInUser(): Promise<void> {
+  await Promise.all([
+    usePermissionStore().refreshUserPermissions(),
+    useProfile().fetchProfile(true),
+  ])
 }

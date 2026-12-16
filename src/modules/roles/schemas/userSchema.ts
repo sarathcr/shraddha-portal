@@ -7,13 +7,7 @@ export const userSchema = yup.object({
     .min(2, 'Name must be at least 2 characters')
     .matches(/^[a-zA-Z0-9 ]+$/, 'Username can only contain letters, numbers and spaces')
     .required('User name is required'),
-  employeeId: yup
-    .string()
-    .required('Employee ID is required')
-    .matches(
-      /^(IN|TR)\d{1,4}$/,
-      'Employee ID must start with "IN" or "TR" and be followed by 1 to 4 digits',
-    ),
+  employeeId: yup.string().trim().required('Employee ID is required'),
   dob: yup
     .date()
     .required('Dob is required')
@@ -33,4 +27,5 @@ export const userSchema = yup.object({
     .required('Email is required')
     .matches(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email format. Must include "@" and "."'),
   team: yup.string().required('Team is required'),
+  designation: yup.string().trim().nullable(),
 })

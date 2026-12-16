@@ -3,7 +3,7 @@ import type { ChartData, ChartOptions } from 'chart.js'
 import type { CommitteeDashboard } from '@/modules/committee/types/committee.types'
 import { getCommitteeDashboard } from '@/modules/committee/services/committeeDashboard.services'
 import type { APIError, ApiResponse } from '@/shared/types'
-import { useToast } from 'primevue/usetoast'
+import { useAppToast } from '@/shared/composables/useAppToast'
 
 export function useDashboard(): {
   chartData: Ref<ChartData<'bar'> | undefined>
@@ -29,7 +29,7 @@ export function useDashboard(): {
   const isLoadingTournaments = ref(true)
   const isLoadingGraph = ref(true)
 
-  const toast = useToast()
+  const toast = useAppToast()
 
   const withErrorHandling =
     <T extends unknown[]>(

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
-import DialogFooter from '@/shared/components/DialogFooter.vue'
+import { DialogFooter } from '@/shared/components'
 
 const meta: Meta<typeof DialogFooter> = {
   title: 'Shared/DialogFooter',

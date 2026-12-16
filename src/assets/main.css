@@ -1,150 +1,59 @@
 @import 'primeicons/primeicons.css';
+@import 'quill/dist/quill.snow.css';
 
 @import 'tailwindcss';
+@import './design-tokens.css';
 @import './base.css';
 
 #app {
   min-height: 100svh;
 }
-.p-toast {
-  max-width: calc(100% - 3rem);
-}
+
 .no-scroll {
   overflow: hidden;
   position: fixed;
   width: 100%;
   height: 100%;
 }
-.p-dialog-close-button:focus-visible,
-.p-dialog-close-button:focus,
-.p-dialog-close-button:active,
-.p-dialog-close-button:focus-within,
-.p-toast-close-button:focus-visible,
-.p-toast-close-button:focus,
-.p-toast-close-button:active,
-.p-toast-close-button:focus-within {
-  outline: none !important;
-  outline-color: transparent !important;
+
+/* Blue gradient surface for the Request and Approval key-details cards: the Event Details
+   banner's colours and soft arcs, without its photo. Text on it uses neutral-on-fill. */
+.detail-banner-surface {
+  border: 0;
+  background:
+    radial-gradient(
+      circle at 100% 110%,
+      color-mix(in srgb, var(--color-neutral-on-fill) 14%, transparent) 0 22%,
+      transparent 22.2%
+    ),
+    radial-gradient(
+      circle at 95% 140%,
+      color-mix(in srgb, var(--color-neutral-on-fill) 8%, transparent) 0 42%,
+      transparent 42.2%
+    ),
+    linear-gradient(
+      100deg,
+      var(--color-brand-primary-active) 0%,
+      var(--color-brand-primary) 55%,
+      color-mix(in srgb, var(--color-brand-primary) 70%, var(--color-brand-secondary)) 100%
+    );
 }
 
-.p-dialog.p-component {
-  margin: 0px 15px !important;
+/* Sticky key-details card: sits flush under the 80px app header, and its white strip
+   (padding pulled up by the negative margin) hides content scrolling past above it. */
+.detail-sticky {
+  position: sticky;
+  top: 5rem;
+  z-index: 10;
+  margin-top: calc(-1 * var(--spacing-shr-lg));
+  padding-top: var(--spacing-shr-lg);
+  background: var(--color-neutral-surface);
 }
 
-.p-multiselect-display-chip .p-multiselect-label {
-  flex-wrap: wrap;
-}
-.p-datatable-filter-overlay-popover {
-  margin: 0px 15px;
-}
-.p-select-label {
-  white-space: break-spaces !important;
-}
-.p-toast-message .p-toast-message-icon {
-  margin-top: 6px;
-}
-
-/* Standard crisp button border-radius matching Dashboard buttons (rounded-xl) */
-.p-button:not(.p-button-rounded) {
-  border-radius: 0.75rem !important;
-  font-weight: 600 !important;
-}
-.p-button.p-button-sm {
-  border-radius: 0.5rem !important;
-}
-
-/* Tooltip custom styling for collapsed sidebar & global tooltips */
-.p-tooltip .p-tooltip-text {
-  background: #0f172a !important;
-  color: #ffffff !important;
-  font-size: 0.75rem !important;
-  font-weight: 600 !important;
-  padding: 0.375rem 0.75rem !important;
-  border-radius: 0.375rem !important;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 2px 4px -2px rgba(0, 0, 0, 0.1) !important;
-}
-
-/* Unified Dropdowns, Selects & MultiSelects */
-.p-select,
-.p-multiselect {
-  border-radius: 0.5rem !important;
-  border-color: #e2e8f0 !important;
-  transition: all 0.15s ease-in-out !important;
-}
-
-.p-select:hover,
-.p-multiselect:hover {
-  border-color: #cbd5e1 !important;
-}
-
-.p-select:focus-within,
-.p-multiselect:focus-within {
-  border-color: #6366f1 !important;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
-}
-
-/* Unified Tabs */
-.p-tablist-tab-list {
-  border-bottom: 1px solid #e2e8f0 !important;
-  gap: 0.5rem !important;
-}
-
-.p-tab {
-  font-weight: 600 !important;
-  font-size: 0.875rem !important;
-  color: #64748b !important;
-  border-radius: 0.375rem 0.375rem 0 0 !important;
-  transition: all 0.15s ease-in-out !important;
-}
-
-.p-tab:hover {
-  color: #4338ca !important;
-  background-color: #f8fafc !important;
-}
-
-.p-tab-active {
-  color: #4f46e5 !important;
-  border-bottom-color: #4f46e5 !important;
-}
-
-/* Unified Accordions */
-.p-accordionheader {
-  font-weight: 600 !important;
-  border-radius: 0.5rem !important;
-  color: #1e293b !important;
-  background: #f8fafc !important;
-  border: 1px solid #e2e8f0 !important;
-  padding: 0.875rem 1.25rem !important;
-  margin-bottom: 0.5rem !important;
-}
-
-.p-accordionheader:hover {
-  background: #f1f5f9 !important;
-}
-
-/* BaseTable boundary cell alignment with table header (24px padding on sm+) */
-@media (min-width: 640px) {
-  .baseTable .p-datatable.p-datatable-sm .p-datatable-thead > tr > th:first-child,
-  .baseTable .p-datatable.p-datatable-sm .p-datatable-tbody > tr > td:first-child {
-    padding-left: 1.5rem !important;
+@media (max-width: 767px) {
+  .detail-sticky {
+    position: static;
+    margin-top: 0;
+    padding-top: 0;
   }
-
-  .baseTable .p-datatable.p-datatable-sm .p-datatable-thead > tr > th:last-child,
-  .baseTable .p-datatable.p-datatable-sm .p-datatable-tbody > tr > td:last-child {
-    padding-right: 1.5rem !important;
-  }
-}
-
-/* Prevent TabList nav buttons from casting a blurry shadow over content */
-.p-tablist-nav-button {
-  box-shadow: none !important;
-}
-
-/* BaseTable responsive table headers: keep text on one line without breaking words */
-.baseTable .p-datatable th,
-.baseTable .p-datatable-header-cell,
-.baseTable .p-datatable-column-title {
-  white-space: nowrap !important;
 }

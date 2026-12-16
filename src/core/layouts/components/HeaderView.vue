@@ -1,21 +1,36 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useSidebarStore } from '@/core/sidebar/sidebarStore'
-import AppLogo from '@/shared/components/AppLogo.vue'
-import { useAuthStore } from '@/core/auth/authStore'
 import { usePermissionStore } from '@/core/permissions/permissionStore'
 import { useProfile, filterDisplayRoles } from '@/modules/profile/composables/useProfile'
 import router from '@/core/router'
-import Menu from 'primevue/menu'
-import type { MenuItem } from 'primevue/menuitem'
+import { useLogout } from '@/core/auth/useLogout'
+import { AppBadge, AppMenu, AppPopover, type MenuItem } from '@/shared/components'
 
 const sidebarStore = useSidebarStore()
-const authStore = useAuthStore()
 const permissionStore = usePermissionStore()
 const { profile, displayRoles, fetchProfile } = useProfile()
 
-const menuRef = ref<InstanceType<typeof Menu> | null>(null)
+const menuRef = ref<InstanceType<typeof AppMenu> | null>(null)
 const avatarImageError = ref(false)
+const greeting = ref(getGreeting())
+const today = ref(formatToday())
+let greetingTimer: ReturnType<typeof setInterval> | undefined
+
+function formatToday(): string {
+  return new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+}
+
+function getGreeting(): string {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'Good morning'
+  if (hour < 17) return 'Good afternoon'
+  return 'Good evening'
+}
 
 watch(
   () => profile.avatarUrl,
@@ -26,16 +41,53 @@ watch(
 
 onMounted(() => {
   void fetchProfile()
+  greetingTimer = setInterval(() => {
+    greeting.value = getGreeting()
+    today.value = formatToday()
+  }, 60_000)
 })
 
-const userRole = computed((): string => {
-  if (displayRoles.value && displayRoles.value.length > 0) {
-    return displayRoles.value.join(', ')
-  }
-  const permRoles = permissionStore.userPermissions.map((p) => p.role).filter(Boolean)
-  const filtered = filterDisplayRoles(permRoles)
-  return filtered.length > 0 ? filtered.join(', ') : ''
+onUnmounted(() => {
+  if (greetingTimer) clearInterval(greetingTimer)
 })
+
+const userRoles = computed((): string[] => {
+  if (displayRoles.value && displayRoles.value.length > 0) return displayRoles.value
+  const permRoles = permissionStore.userPermissions.map((p) => p.role).filter(Boolean)
+  return [...new Set(filterDisplayRoles(permRoles))]
+})
+const headerRoles = computed((): string[] =>
+  userRoles.value.length ? userRoles.value : ['Member'],
+)
+const primaryRole = computed((): string => headerRoles.value[0] ?? 'Member')
+const extraRoleCount = computed((): number => headerRoles.value.length - 1)
+const allRolesLabel = computed((): string => headerRoles.value.join(', '))
+// One role per line in the hover tooltip
+const rolesTooltip = computed(() => ({
+  value: headerRoles.value.join('\n'),
+  pt: { text: { class: 'whitespace-pre-line text-role-caption' } },
+}))
+const rolesPopoverRef = ref<InstanceType<typeof AppPopover> | null>(null)
+const toggleRolesPopover = (event: Event): void => {
+  rolesPopoverRef.value?.toggle(event)
+}
+// Account menu: same summary, expanded in place instead of in a popover
+const menuRolesExpanded = ref(false)
+const menuVisibleRoles = computed((): string[] =>
+  menuRolesExpanded.value ? headerRoles.value : headerRoles.value.slice(0, 1),
+)
+const firstName = computed((): string => profile.name?.trim().split(/\s+/)[0] || 'there')
+
+const roleIcon = (roleName: string): string => {
+  const role = roleName.toLowerCase()
+  if (/admin|hr/.test(role)) return 'pi pi-shield'
+  if (/president|director/.test(role)) return 'pi pi-star'
+  if (/treasurer|finance/.test(role)) return 'pi pi-wallet'
+  if (/secretary/.test(role)) return 'pi pi-file-edit'
+  if (/manager/.test(role)) return 'pi pi-briefcase'
+  if (/member/.test(role)) return 'pi pi-users'
+  return 'pi pi-user'
+}
 
 const userInitials = computed((): string => {
   if (!profile.name) return 'SA'
@@ -48,31 +100,13 @@ const userInitials = computed((): string => {
 
 const userMenuItems = computed((): MenuItem[] => [
   {
-    label: 'Signed in as',
-    items: [
-      {
-        label: profile.email || 'admin@shraddha.com',
-        icon: 'pi pi-user',
-        disabled: true,
-      },
-      {
-        label: `Role: ${userRole.value}`,
-        icon: 'pi pi-shield',
-        disabled: true,
-      },
-    ],
-  },
-  {
-    separator: true,
-  },
-  {
     label: 'Account Actions',
     items: [
       {
         label: 'Profile',
         icon: 'pi pi-user',
         command: async (): Promise<void> => {
-          await router.push('/admin/profile')
+          await router.push('/profile')
         },
       },
       {
@@ -91,92 +125,189 @@ const toggleUserMenu = (event: Event): void => {
   menuRef.value?.toggle(event)
 }
 
+const { signOut } = useLogout()
+
 const handleLogout = async (): Promise<void> => {
-  authStore.clearTokens()
-  permissionStore.clearPermissions()
-  await router.push('/login')
+  await signOut()
 }
 </script>
 
 <template>
   <header
-    class="header flex items-center justify-between h-[64px] px-4 lg:px-8 bg-white/95 backdrop-blur-md border-b border-slate-200/80 w-full fixed top-0 left-0 z-40 transition-all duration-200 shadow-xs"
+    class="flex h-auto min-w-0 min-h-20 items-center justify-between gap-2 bg-white px-shr-lg py-shr-lg md:px-shr-2xl"
   >
-    <!-- Left Section: Logo & Mobile Toggle -->
-    <div class="flex items-center gap-3 lg:gap-4">
-      <!-- Mobile Only Toggle Button -->
-      <button
-        type="button"
-        class="lg:hidden size-9 sm:size-10 flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:scale-95 transition-all duration-150 cursor-pointer"
-        aria-label="Toggle navigation sidebar"
-        @click="sidebarStore.toggleSidebar()"
+    <button
+      type="button"
+      class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-shr-12 text-neutral-text-secondary transition-colors duration-200 hover:bg-neutral-background hover:text-neutral-text lg:hidden"
+      aria-label="Toggle navigation sidebar"
+      @click="sidebarStore.toggleSidebar()"
+    >
+      <i class="pi pi-bars text-lg" aria-hidden="true"></i>
+    </button>
+
+    <div class="min-w-0 flex-1">
+      <p
+        class="truncate font-poppins text-role-card-title font-semibold text-neutral-text"
+        data-testid="header-greeting"
       >
-        <i class="pi pi-bars text-lg"></i>
-      </button>
-      <AppLogo />
+        {{ greeting }}, {{ firstName }}
+      </p>
+      <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span class="font-poppins text-role-caption text-neutral-text-muted">{{ today }}</span>
+        <span class="hidden text-role-caption text-neutral-border sm:inline" aria-hidden="true"
+          >•</span
+        >
+
+        <!-- Primary role, plus a "+N more" chip that lists every role on hover, focus or tap -->
+        <AppBadge tone="brand" size="sm" class="min-w-0 gap-1" data-testid="header-role">
+          <i :class="roleIcon(primaryRole)" class="text-[9px]" aria-hidden="true"></i>
+          <span class="truncate">{{ primaryRole }}</span>
+        </AppBadge>
+        <button
+          v-if="extraRoleCount > 0"
+          v-tooltip.bottom="rolesTooltip"
+          type="button"
+          class="shrink-0 cursor-pointer rounded-shr-pill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          :aria-label="`Show all ${headerRoles.length} roles: ${allRolesLabel}`"
+          aria-haspopup="dialog"
+          aria-controls="header_roles_popover"
+          data-testid="header-more-roles"
+          @click="toggleRolesPopover"
+        >
+          <AppBadge tone="neutral" size="sm" class="hover:bg-neutral-divider">
+            +{{ extraRoleCount }} more
+          </AppBadge>
+        </button>
+        <AppPopover id="header_roles_popover" ref="rolesPopoverRef">
+          <div class="max-w-72 font-poppins">
+            <p class="mb-2 text-role-caption font-semibold text-neutral-text">Your roles</p>
+            <ul class="flex flex-wrap gap-1" aria-label="Your roles">
+              <li v-for="role in headerRoles" :key="role">
+                <AppBadge tone="brand" size="sm" class="gap-1" data-testid="header-popover-role">
+                  <i :class="roleIcon(role)" class="text-[9px]" aria-hidden="true"></i>
+                  {{ role }}
+                </AppBadge>
+              </li>
+            </ul>
+          </div>
+        </AppPopover>
+      </div>
     </div>
 
-    <!-- Right Section: Alerts & Profile -->
-    <div class="flex items-center gap-3 sm:gap-4">
-      <!-- Notification Trigger -->
+    <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
       <button
         type="button"
-        class="relative size-9 sm:size-10 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 active:scale-95 transition-all duration-150 cursor-pointer"
+        class="relative flex size-9 cursor-pointer items-center justify-center rounded-shr-pill border border-neutral-divider bg-white text-neutral-text-secondary transition-colors duration-200 hover:border-neutral-border hover:bg-neutral-background hover:text-neutral-text"
         aria-label="View notifications"
       >
-        <i class="pi pi-bell text-lg"></i>
+        <i class="pi pi-bell text-sm" aria-hidden="true"></i>
         <span
-          class="absolute top-2 right-2 w-2 h-2 bg-indigo-600 rounded-full ring-2 ring-white animate-pulse"
+          class="absolute right-2 top-2 size-1.5 rounded-shr-pill bg-brand-primary ring-2 ring-white"
+          aria-hidden="true"
         ></span>
       </button>
 
-      <!-- Vertical Divider -->
-      <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
-
-      <!-- User Profile Pill -->
       <button
         type="button"
-        class="h-9 sm:h-10 flex items-center gap-2.5 px-2 sm:px-3 rounded-lg hover:bg-slate-100/80 border border-transparent hover:border-slate-200/60 active:scale-95 transition-all duration-150 cursor-pointer"
+        class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-shr-pill transition-opacity duration-200 hover:opacity-80"
         aria-haspopup="true"
         aria-controls="user_header_menu"
+        :aria-label="`Account menu for ${profile.name}`"
         @click="toggleUserMenu"
       >
         <div
           v-if="profile.avatarUrl && !avatarImageError"
-          class="size-7 sm:size-8 rounded-full overflow-hidden shadow-xs shrink-0 border border-slate-200"
+          class="size-9 shrink-0 overflow-hidden rounded-shr-pill border border-neutral-divider"
         >
           <img
             :src="profile.avatarUrl"
             :alt="profile.name"
-            class="w-full h-full object-cover"
+            class="size-full object-cover"
             @error="avatarImageError = true"
           />
         </div>
         <div
           v-else
-          class="size-7 sm:size-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-semibold text-xs flex items-center justify-center shadow-xs select-none"
+          class="flex size-9 shrink-0 select-none items-center justify-center rounded-shr-pill bg-brand-primary-light font-poppins text-role-caption font-semibold text-brand-primary"
         >
           {{ userInitials }}
         </div>
-        <div class="hidden sm:flex flex-col items-start text-left">
-          <span class="text-xs font-semibold text-slate-800 leading-tight">System Admin</span>
-          <span
-            class="text-[11px] font-semibold text-indigo-600 leading-tight truncate max-w-[160px]"
-            :title="userRole"
-            >{{ userRole }}</span
-          >
-        </div>
-        <i class="pi pi-angle-down text-slate-400 text-xs hidden sm:block"></i>
       </button>
-
-      <!-- User Dropdown Menu -->
-      <Menu
-        id="user_header_menu"
-        ref="menuRef"
-        :model="userMenuItems"
-        :popup="true"
-        class="!min-w-[200px]"
-      />
     </div>
+
+    <AppMenu
+      id="user_header_menu"
+      ref="menuRef"
+      :model="userMenuItems"
+      :popup="true"
+      @hide="menuRolesExpanded = false"
+      class="!min-w-[260px] !overflow-hidden !rounded-shr-12 !border !border-neutral-divider !bg-white !p-shr-sm !shadow-shr-overlay"
+    >
+      <template #start>
+        <div
+          class="mb-shr-sm flex items-center gap-shr-md border-b border-neutral-divider px-shr-sm py-shr-md"
+        >
+          <div
+            v-if="profile.avatarUrl && !avatarImageError"
+            class="size-10 shrink-0 overflow-hidden rounded-shr-pill border border-neutral-divider"
+          >
+            <img
+              :src="profile.avatarUrl"
+              :alt="profile.name"
+              class="size-full object-cover"
+              @error="avatarImageError = true"
+            />
+          </div>
+          <div
+            v-else
+            class="flex size-10 shrink-0 items-center justify-center rounded-shr-pill bg-brand-primary-light font-poppins text-role-label font-semibold text-brand-primary"
+          >
+            {{ userInitials }}
+          </div>
+          <div class="flex min-w-0 flex-col">
+            <span class="truncate font-poppins text-role-label font-semibold text-neutral-text">
+              {{ profile.name || 'User' }}
+            </span>
+            <span class="truncate font-poppins text-xs text-neutral-text-muted">
+              {{ profile.email }}
+            </span>
+          </div>
+        </div>
+        <div class="mb-shr-sm border-b border-neutral-divider px-shr-sm pb-shr-md">
+          <p class="mb-1.5 font-poppins text-role-caption text-neutral-text-muted">Your roles</p>
+          <!-- First role plus "+N more"; expands in place, as a popover would close the menu -->
+          <ul
+            id="menu_roles_list"
+            class="flex flex-wrap items-center gap-1"
+            aria-label="Your roles"
+          >
+            <li v-for="role in menuVisibleRoles" :key="role">
+              <AppBadge tone="brand" size="sm" class="gap-1" data-testid="menu-role">
+                <i :class="roleIcon(role)" class="text-[9px]" aria-hidden="true"></i>
+                {{ role }}
+              </AppBadge>
+            </li>
+            <li v-if="extraRoleCount > 0">
+              <button
+                v-tooltip.bottom="{ ...rolesTooltip, disabled: menuRolesExpanded }"
+                type="button"
+                class="cursor-pointer rounded-shr-pill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                :aria-expanded="menuRolesExpanded"
+                aria-controls="menu_roles_list"
+                :aria-label="
+                  menuRolesExpanded ? 'Show fewer roles' : `Show all ${headerRoles.length} roles`
+                "
+                data-testid="menu-more-roles"
+                @click.stop="menuRolesExpanded = !menuRolesExpanded"
+              >
+                <AppBadge tone="neutral" size="sm" class="hover:bg-neutral-divider">
+                  {{ menuRolesExpanded ? 'Show less' : `+${extraRoleCount} more` }}
+                </AppBadge>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </template>
+    </AppMenu>
   </header>
 </template>

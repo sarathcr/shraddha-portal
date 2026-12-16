@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
-import AppLogo from '@/shared/components/AppLogo.vue'
+import { AppLogo } from '@/shared/components'
 
 const meta: Meta<typeof AppLogo> = {
   title: 'Shared/AppLogo',

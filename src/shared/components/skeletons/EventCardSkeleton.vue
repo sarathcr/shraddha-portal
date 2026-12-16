@@ -1,28 +1,28 @@
 <script setup lang="ts">
-import Skeleton from 'primevue/skeleton'
-import { Card } from 'primevue'
+import AppCard from '../AppCard.vue'
+import AppSkeleton from '../AppSkeleton.vue'
 </script>
 
 <template>
-  <Card class="cursor-pointer">
+  <AppCard :avatar="false">
     <template #header>
-      <Skeleton height="180px" class="rounded-t-lg w-full" />
+      <AppSkeleton height="180px" class="rounded-t-lg w-full" />
     </template>
 
     <template #title>
-      <Skeleton width="60%" height="18px" />
+      <AppSkeleton width="60%" height="18px" />
     </template>
 
     <template #content>
       <div class="flex flex-col gap-2">
-        <Skeleton width="90%" height="14px" />
-        <Skeleton width="80%" height="14px" />
-        <Skeleton width="70%" height="14px" />
+        <AppSkeleton width="90%" height="14px" />
+        <AppSkeleton width="80%" height="14px" />
+        <AppSkeleton width="70%" height="14px" />
       </div>
     </template>
 
     <template #footer>
-      <Skeleton width="40%" height="14px" class="ml-auto" />
+      <AppSkeleton width="40%" height="14px" class="ml-auto" />
     </template>
-  </Card>
+  </AppCard>
 </template>

@@ -1,65 +1,59 @@
 <script setup lang="ts">
-import BaseTable from '@/shared/components/BaseTable.vue'
-import type { RowData } from '@/shared/types/baseTable.model'
+import { MODULE_IDS } from '@/core/permissions/moduleIds'
 import type { Committee } from '@/modules/committee/types/committee.types'
-import ConfirmPopup from 'primevue/confirmpopup'
-import Dialog from 'primevue/dialog'
-import Toast from 'primevue/toast'
-import ToggleSwitch from 'primevue/toggleswitch'
-import { ref } from 'vue'
+import {
+  AppButton,
+  AppConfirmPopup,
+  AppDialog,
+  AppToast,
+  CommitteeCardSkelton,
+  ConfirmDialog,
+  DialogFooter,
+  HistoryDrawer,
+  NoData,
+  PageLayout,
+  TableSearch,
+} from '@/shared/components'
+import { computed, onMounted, ref, watch } from 'vue'
 import CommitteeForm from '../components/CommitteeForm.vue'
+import CommitteeAccordionItem from '../components/CommitteeAccordionItem.vue'
+import { filterCommittees } from '../utils/committeeList'
 import { useCommittee } from '../composables/useCommitte'
 import { useRouter } from 'vue-router'
-import { useValidation } from '@/shared/composables/useValidation'
 import { useHistory } from '@/shared/composables/useHistory'
-import HistoryDrawer from '@/shared/components/HistoryDrawer.vue'
+import type { HistorySubject } from '@/shared/types/history.types'
+import { formatDate, parseDDMMYYYY } from '@/shared/utils/dateUtils'
 
 import { useModulePermissions } from '@/shared/composables/useModulePermissions'
-import DialogFooter from '@/shared/components/DialogFooter.vue'
-import AppButton from '@/shared/components/AppButton.vue'
-import ActionButton from '@/shared/components/ActionButton.vue'
-import ConfirmDialog from '@/shared/components/ConfirmDialog.vue'
 
-const MODULE_NAME: string = 'Committee'
+const MODULE_ID = MODULE_IDS.Committee
 
-const {
-  canCreate,
-  canUpdate,
-  canDelete,
-  canRead: canViewHistory,
-} = useModulePermissions(MODULE_NAME)
+const { canCreate, canUpdate, canDelete, canRead } = useModulePermissions(MODULE_ID)
+const canViewHistory = computed(() => canCreate.value || canUpdate.value || canDelete.value)
 
-const {
-  isLoading,
-  columns,
-  allRows,
-  editingRows,
-  statusOptions,
-  fetchInitialData,
-  totalRecords,
-  pageSize,
-  onLazyLoad,
-  onStatusToggle,
-  handleDelete,
-} = useCommittee()
+const { isLoading, committee, fetchInitialData, loadCommittees, handleDelete } = useCommittee()
 
-const { isSaveDisabled } = useValidation()
 const router = useRouter()
 
 const userFormDialogVisible = ref(false)
 const committeeToDelete = ref<Committee | null>(null)
 const deleteDialogVisible = ref(false)
-const confirmDisableDialog = ref(false)
-const committeeToDisable = ref<Committee | null>(null)
 
 const formMode = ref<'create' | 'edit'>('create')
 const coreMemberOptions = ref<{ label: string; value: string }[]>([])
 const executiveMemberOptions = ref<{ label: string; value: string }[]>([])
 const selectedCommittee = ref<Committee | null>(null)
-const { historyDrawerVisible, historyData, loadHistory } = useHistory()
+const {
+  historyDrawerVisible,
+  historyData,
+  loading: historyLoading,
+  error: historyError,
+  historySubject,
+  loadHistory,
+} = useHistory()
 const CommitteeFormRef = ref<InstanceType<typeof CommitteeForm> | null>(null)
 
-const openCreateUserDialog = (): void => {
+const openCreateDialog = (): void => {
   formMode.value = 'create'
   selectedCommittee.value = null
   userFormDialogVisible.value = true
@@ -73,12 +67,21 @@ const handleEditCommittee = (row: Committee): void => {
 
 const handleCommitteeFormSubmit = async (): Promise<void> => {
   userFormDialogVisible.value = false
-  await fetchInitialData()
+  await fetchInitialData(searchTerm.value)
 }
 
 const handleCommitteeFormCancel = (): void => {
   userFormDialogVisible.value = false
 }
+
+const otherPeriods = computed(() =>
+  committee.value
+    .filter((c) => c.id !== selectedCommittee.value?.id && c.startDate && c.endDate)
+    .map((c) => ({ startDate: parseDDMMYYYY(c.startDate)!, endDate: parseDDMMYYYY(c.endDate)! })),
+)
+const hasOtherActive = computed(() =>
+  committee.value.some((c) => c.isActive && c.id !== selectedCommittee.value?.id),
+)
 
 const handleViewCommittee = async (row: { id: string }): Promise<void> => {
   await router.push(`/admin/committe/${row.id}`)
@@ -92,59 +95,74 @@ const handleDeleteConfirmation = (row: Committee): void => {
 const onPerformDelete = async (): Promise<void> => {
   if (committeeToDelete.value) {
     await handleDelete(committeeToDelete.value.id)
+    if (searchTerm.value.trim()) await loadCommittees(searchTerm.value)
     deleteDialogVisible.value = false
     committeeToDelete.value = null
   }
 }
 
-const handleStatusClick = async (
-  committee: Committee | null,
-  newValue: boolean,
-  event: Event,
-): Promise<void> => {
-  if (!committee) return
-  event.preventDefault()
-  if (committee.isActive && !newValue) {
-    committeeToDisable.value = committee
-    confirmDisableDialog.value = true
-    return
-  }
-  try {
-    const success = await onStatusToggle(committee, newValue)
-    if (success) {
-      committee.isActive = newValue
-    }
-  } catch (error) {
-    console.error('Status toggle failed:', error)
-  }
-}
+const formatPeriodDate = (value?: string | null): string =>
+  value ? formatDate(parseDDMMYYYY(value)) : '—'
 
-const confirmDisable = async (): Promise<void> => {
-  if (committeeToDisable.value) {
-    const success = await onStatusToggle(committeeToDisable.value, false)
-    if (success) {
-      await fetchInitialData()
-    }
-  }
-  confirmDisableDialog.value = false
-  committeeToDisable.value = null
-}
+const pluralize = (count: number, noun: string): string =>
+  `${count} ${noun} member${count === 1 ? '' : 's'}`
+
+const buildCommitteeSubject = (row: Committee): HistorySubject => ({
+  kind: 'committee',
+  name: row.year,
+  meta: [
+    row.startDate || row.endDate
+      ? `${formatPeriodDate(row.startDate)} – ${formatPeriodDate(row.endDate)}`
+      : 'Period not set',
+    pluralize(row.coreMembers?.length ?? 0, 'core'),
+    pluralize(row.executiveMembers?.length ?? 0, 'executive'),
+  ],
+  status: row.isActive,
+})
 
 const showHistoryDrawer = async (row: Committee): Promise<void> => {
-  await loadHistory('committee', row.id)
+  await loadHistory('committee', row.id, buildCommitteeSubject(row))
 }
+
+const searchQuery = ref('')
+const searchTerm = ref('')
+const applySearch = async (): Promise<void> => {
+  searchTerm.value = searchQuery.value
+  await loadCommittees(searchTerm.value)
+}
+watch(searchQuery, (value) => {
+  if (!value.trim() && searchTerm.value) void applySearch()
+})
+const expandedIds = ref<string[]>([])
+const visibleCommittees = computed(() => filterCommittees(committee.value, searchTerm.value))
+
+const toggleExpanded = (id: string): void => {
+  expandedIds.value = expandedIds.value.includes(id)
+    ? expandedIds.value.filter((x) => x !== id)
+    : [...expandedIds.value, id]
+}
+
+onMounted(async () => {
+  await fetchInitialData()
+  const active = committee.value.find((c) => c.isActive)
+  if (active && !expandedIds.value.includes(active.id)) expandedIds.value.push(active.id)
+})
 </script>
 
 <template>
-  <div class="space-y-4 h-full">
-    <div class="h-full bg-white">
-      <ConfirmPopup class="mx-4" />
-      <Toast />
-      <Dialog
+  <PageLayout title="Committee">
+    <div class="w-full min-w-0">
+      <AppConfirmPopup class="mx-4" />
+      <AppToast />
+      <AppDialog
         class="m-4"
         v-model:visible="userFormDialogVisible"
         :header="formMode === 'create' ? 'Create Committee' : 'Edit Committee'"
-        :style="{ width: '50rem' }"
+        :style="{ width: 'min(50rem, calc(100vw - 2rem))' }"
+        :breakpoints="{ '640px': 'calc(100vw - 2rem)' }"
+        :pt="{
+          footer: { class: 'border-t border-neutral-divider !pt-shr-lg' },
+        }"
         modal
         @hide="handleCommitteeFormCancel"
       >
@@ -155,94 +173,81 @@ const showHistoryDrawer = async (row: Committee): Promise<void> => {
           @cancel="handleCommitteeFormCancel"
           @submit="handleCommitteeFormSubmit"
           :committee="selectedCommittee"
+          :has-active-committee="hasOtherActive"
+          :other-periods="otherPeriods"
         />
         <template #footer>
           <DialogFooter
+            :save-label="formMode === 'create' ? 'Create' : 'Save Changes'"
             @cancel="handleCommitteeFormCancel"
+            :save-loading="(CommitteeFormRef as any)?.isSubmitting"
             @submit="(CommitteeFormRef as any)?.onSubmit?.()"
         /></template>
-      </Dialog>
+      </AppDialog>
       <ConfirmDialog
         v-model:visible="deleteDialogVisible"
         message="Are you sure you want to delete this committee?"
         @confirm="onPerformDelete"
       />
-      <ConfirmDialog
-        v-model:visible="confirmDisableDialog"
-        title="Disable Active Committee"
-        message="Are you sure you want to disable the currently active committee?"
-        confirmLabel="OK"
-        iconClass="text-yellow-500 text-3xl"
-        width="25rem"
-        @confirm="confirmDisable"
-      />
-      <BaseTable
-        :columns="columns"
-        :rows="allRows"
-        :totalRecords="totalRecords"
-        :rowsPerPage="pageSize"
-        :editableRow="editingRows[0] as RowData"
-        :statusOptions="statusOptions"
-        :loading="isLoading"
-        @lazy:load="onLazyLoad"
-        :paginator="true"
-        :saveDisabled="isSaveDisabled"
+      <section
+        class="w-full overflow-hidden rounded-shr-12 border border-neutral-divider bg-neutral-surface shadow-shr-subtle"
       >
-        <template #table-header>
-          <div class="flex items-center justify-between w-full">
-            <div class="flex items-center gap-2">
-              <span class="text-xs sm:text-sm font-bold text-slate-800">Committee Directory</span>
-              <span class="text-xs font-medium text-slate-400">({{ totalRecords }} total)</span>
-            </div>
-            <AppButton
-              v-if="canCreate"
-              label="New Committee"
-              icon="pi pi-plus"
-              @click="openCreateUserDialog"
-            />
-          </div>
-        </template>
-
-        <template #body-isActive="{ row }">
-          <ToggleSwitch
-            v-if="canUpdate"
-            :modelValue="row.isActive"
-            @click.stop="(e: Event) => handleStatusClick(row, !row.isActive, e)"
+        <header
+          class="flex min-h-[72px] flex-wrap items-center justify-between gap-shr-md border-b border-neutral-divider bg-neutral-surface p-4 sm:px-6 sm:py-4"
+        >
+          <TableSearch
+            v-model="searchQuery"
+            input-id="committee-search"
+            placeholder="Search by year or name"
+            @search="applySearch"
           />
-          <span v-else><ToggleSwitch v-model="row.isActive" disabled /></span>
-        </template>
-
-        <template #actions="{ row }">
-          <div class="flex items-center gap-1">
-            <ActionButton
-              v-if="canViewHistory"
-              icon="pi pi-history"
-              title="View History"
-              @click="showHistoryDrawer(row)"
-            />
-            <ActionButton
-              v-if="canUpdate"
-              icon="pi pi-pencil"
-              title="Edit Committee"
-              @click="handleEditCommittee(row)"
-            />
-            <ActionButton
-              v-if="canDelete"
-              icon="pi pi-trash"
-              title="Delete Committee"
-              variant="danger"
-              @click="handleDeleteConfirmation(row as Committee)"
-            />
-            <ActionButton
-              v-if="canViewHistory"
-              icon="pi pi-eye"
-              title="View Committee Details"
-              @click="handleViewCommittee(row)"
-            />
-          </div>
-        </template>
-      </BaseTable>
-      <HistoryDrawer v-model:visible="historyDrawerVisible" :historyData="historyData" />
+          <AppButton
+            v-if="canCreate"
+            label="New Committee"
+            icon="pi pi-plus"
+            @click="openCreateDialog"
+          />
+        </header>
+        <div v-if="isLoading" class="p-4 space-y-3" role="status" aria-live="polite">
+          <span class="sr-only">Loading committees…</span>
+          <CommitteeCardSkelton v-for="i in 3" :key="i" />
+        </div>
+        <div
+          v-else-if="visibleCommittees.length"
+          class="divide-y divide-neutral-divider"
+          aria-label="Committees"
+        >
+          <CommitteeAccordionItem
+            v-for="item in visibleCommittees"
+            :key="item.id"
+            :committee="item"
+            :expanded="expandedIds.includes(item.id)"
+            :canUpdate="canUpdate"
+            :canDelete="canDelete"
+            :canView="canRead"
+            :canViewHistory="canViewHistory"
+            @toggle="toggleExpanded"
+            @edit="handleEditCommittee"
+            @delete="handleDeleteConfirmation"
+            @view="handleViewCommittee"
+            @history="showHistoryDrawer"
+          />
+        </div>
+        <NoData
+          v-else-if="searchTerm.trim()"
+          variant="no-results"
+          title="No matching committees found"
+        />
+        <NoData v-else icon="pi pi-users" title="No committees found" />
+      </section>
+      <HistoryDrawer
+        v-model:visible="historyDrawerVisible"
+        title="Committee History"
+        :historyData="historyData"
+        :loading="historyLoading"
+        :error="historyError"
+        :subject="historySubject"
+      />
     </div>
-  </div>
+  </PageLayout>
 </template>

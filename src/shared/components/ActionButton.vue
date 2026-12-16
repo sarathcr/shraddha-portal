@@ -21,13 +21,13 @@ const emit = defineEmits<{
 const variantClasses = computed(() => {
   switch (props.variant) {
     case 'danger':
-      return 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+      return 'text-neutral-text-muted hover:text-semantic-error hover:bg-semantic-error-light'
     case 'success':
-      return 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'
+      return 'text-neutral-text-muted hover:text-semantic-success hover:bg-semantic-success-light'
     case 'info':
     case 'default':
     default:
-      return 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'
+      return 'text-neutral-text-muted hover:text-brand-primary hover:bg-brand-primary-light'
   }
 })
 </script>
@@ -42,6 +42,6 @@ const variantClasses = computed(() => {
     :class="variantClasses"
     @click="(e) => emit('click', e)"
   >
-    <i :class="props.icon" class="text-xs"></i>
+    <i :class="props.icon" class="text-shr-xs"></i>
   </button>
 </template>

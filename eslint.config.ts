@@ -65,6 +65,43 @@ export default defineConfigWithVueTs(
       '@typescript-eslint/explicit-module-boundary-types': 'off',
       '@typescript-eslint/explicit-function-return-type': 'off',
       '@typescript-eslint/no-floating-promises': 'error',
+      'max-lines': [
+        'error',
+        {
+          max: 300,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
+
+      // Maximum lines per function: 50
+      'max-lines-per-function': [
+        'warn',
+        {
+          max: 50,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
+    },
+  },
+
+  {
+    files: [
+      'src/**/*.{spec,test}.{ts,tsx}',
+      'tests/**/*.{spec,test}.{ts,tsx}',
+      'e2e/**/*.{test,spec}.{js,ts,jsx,tsx}',
+    ],
+    rules: {
+      'max-lines': 'off',
+      'max-lines-per-function': 'off',
+    },
+  },
+
+  {
+    files: ['src/mocks/mockRegistry.ts'],
+    rules: {
+      'max-lines': 'off',
     },
   },
 )

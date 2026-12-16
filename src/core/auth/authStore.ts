@@ -20,6 +20,11 @@ export const useAuthStore = defineStore(
       refreshToken.value = newRefresh
     }
 
+    /** Replace only the access token, keeping the refresh token (e.g. after a permission refresh). */
+    function setAccessToken(newAccess: string): void {
+      accessToken.value = newAccess
+    }
+
     function setUser(newUser: AuthUser | null): void {
       user.value = newUser
     }
@@ -43,6 +48,7 @@ export const useAuthStore = defineStore(
       refreshToken,
       user,
       setTokens,
+      setAccessToken,
       setUser,
       setAvatar,
       clearTokens,

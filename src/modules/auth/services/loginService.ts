@@ -8,7 +8,7 @@ const api = createApi(SECURITY_API_BASE_URL)
 export async function loginApi(credentials: LoginCredentials): Promise<LoginResponse> {
   const encryptedPassword = encryptPassword(credentials.password)
 
-  const response = await api.post<LoginResponse>('/authorization/login', {
+  const response = await api.post<LoginResponse>('/login', {
     email: credentials.email,
     password: encryptedPassword,
   })

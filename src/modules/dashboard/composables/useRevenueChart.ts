@@ -1,88 +1,113 @@
-import { ref, onMounted } from 'vue'
-
+import { computed, type ComputedRef, type Ref } from 'vue'
 import type { ChartData, ChartOptions } from 'chart.js'
+import type { FinanceMonthDto, FinanceTrendDto } from '../types/dashboard.types'
+import { formatInr, formatMonthLabel, sumMonths } from '../utils/dashboardCalculations'
 
-export function useRevenueChart(): {
-  chartData: typeof chartData
-  chartOptions: typeof chartOptions
-} {
-  const chartData = ref<ChartData>()
-  const chartOptions = ref<ChartOptions>()
+export interface RevenueChart {
+  chartData: ComputedRef<ChartData<'bar'> | null>
+  chartOptions: ComputedRef<ChartOptions<'bar'>>
+  /** Sum of every value in every series */
+  total: ComputedRef<number>
+  /** Text equivalent of the chart for assistive technology */
+  summary: ComputedRef<string>
+}
 
-  const setChartData = (): ChartData => {
-    const documentStyle = getComputedStyle(document.documentElement)
-    return {
-      labels: ['January', 'February', 'March', 'April', 'May', 'June', 'July'],
-      datasets: [
-        {
-          type: 'bar' as const,
-          label: 'Dataset 1',
-          backgroundColor: documentStyle.getPropertyValue('--p-cyan-500'),
-          data: [50, 25, 12, 48, 90, 76, 42],
-        },
-        {
-          type: 'bar' as const,
-          label: 'Dataset 2',
-          backgroundColor: documentStyle.getPropertyValue('--p-gray-500'),
-          data: [21, 84, 24, 75, 37, 65, 34],
-        },
-        {
-          type: 'bar' as const,
-          label: 'Dataset 3',
-          backgroundColor: documentStyle.getPropertyValue('--p-orange-500'),
-          data: [41, 52, 24, 74, 23, 21, 32],
-        },
-      ],
-    }
-  }
+const cssVar = (name: string, fallback: string): string =>
+  (typeof document !== 'undefined' &&
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim()) ||
+  fallback
 
-  const setChartOptions = (): ChartOptions => {
-    const documentStyle = getComputedStyle(document.documentElement)
-    const textColor = documentStyle.getPropertyValue('--p-text-color')
-    const textColorSecondary = documentStyle.getPropertyValue('--p-text-muted-color')
-    const surfaceBorder = documentStyle.getPropertyValue('--p-content-border-color')
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    return {
-      maintainAspectRatio: false,
-      aspectRatio: 0.8,
-      plugins: {
-        tooltip: {
-          mode: 'index',
-          intersect: false,
-        },
-        legend: {
-          labels: {
-            color: textColor,
-          },
+function buildOptions(): ChartOptions<'bar'> {
+  const textMuted = cssVar('--color-neutral-text-muted', '#6B7280')
+  const divider = cssVar('--color-neutral-divider', '#E5E7EB')
+  return {
+    maintainAspectRatio: false,
+    animation: prefersReducedMotion() ? false : undefined,
+    plugins: {
+      tooltip: {
+        mode: 'index',
+        intersect: false,
+        callbacks: {
+          label: (ctx) => `${ctx.dataset.label}: ${formatInr(Number(ctx.parsed.y))}`,
         },
       },
-      scales: {
-        x: {
-          stacked: true,
-          ticks: {
-            color: textColorSecondary,
-          },
-          grid: {
-            color: surfaceBorder,
-          },
-        },
-        y: {
-          stacked: true,
-          ticks: {
-            color: textColorSecondary,
-          },
-          grid: {
-            color: surfaceBorder,
-          },
-        },
+      legend: { labels: { color: cssVar('--color-neutral-text', '#1F2937'), usePointStyle: true } },
+    },
+    scales: {
+      x: { stacked: true, ticks: { color: textMuted }, grid: { color: divider } },
+      y: {
+        stacked: true,
+        ticks: { color: textMuted, callback: (value) => formatInr(Number(value)) },
+        grid: { color: divider },
       },
-    }
+    },
   }
+}
 
-  onMounted(() => {
-    chartData.value = setChartData()
-    chartOptions.value = setChartOptions()
+function buildSummary(list: FinanceMonthDto[], total: number): string {
+  if (!list.length) return 'Financial Stream: no data.'
+  const first = formatMonthLabel(list[0]!.month)
+  const last = formatMonthLabel(list[list.length - 1]!.month)
+  return (
+    `Financial Stream, ${first} to ${last}. ` +
+    `Contributions ${formatInr(sumMonths(list, 'contributions'))}, ` +
+    `sponsorships ${formatInr(sumMonths(list, 'sponsorships'))}, ` +
+    `event expenses ${formatInr(sumMonths(list, 'eventExpenses'))}. ` +
+    `Total ${formatInr(total)}.`
+  )
+}
+
+/** Builds the Financial Stream chart from `FinanceTrendDto`; nothing here is hardcoded data */
+export function useRevenueChart(trend: Ref<FinanceTrendDto | null>): RevenueChart {
+  const months = computed(() => trend.value?.months ?? [])
+
+  const total = computed(
+    () =>
+      sumMonths(months.value, 'contributions') +
+      sumMonths(months.value, 'sponsorships') +
+      sumMonths(months.value, 'eventExpenses'),
+  )
+
+  const chartData = computed<ChartData<'bar'> | null>(() => {
+    if (!trend.value) return null
+    const series = [
+      {
+        label: 'Contributions',
+        key: 'contributions',
+        color: cssVar('--color-brand-primary', '#4457A5'),
+      },
+      {
+        label: 'Sponsorships',
+        key: 'sponsorships',
+        color: cssVar('--color-brand-secondary', '#74C7F0'),
+      },
+      {
+        label: 'Event expenses',
+        key: 'eventExpenses',
+        color: cssVar('--color-semantic-warning', '#B45309'),
+      },
+    ] as const
+    return {
+      labels: months.value.map((m) => formatMonthLabel(m.month)),
+      datasets: series.map(({ label, key, color }) => ({
+        type: 'bar' as const,
+        label,
+        backgroundColor: color,
+        borderColor: cssVar('--color-neutral-surface', '#FFFFFF'),
+        borderWidth: 1,
+        data: months.value.map((m) => m[key]),
+      })),
+    }
   })
 
-  return { chartData, chartOptions }
+  const chartOptions = computed(buildOptions)
+
+  const summary = computed(() => buildSummary(months.value, total.value))
+
+  return { chartData, chartOptions, total, summary }
 }

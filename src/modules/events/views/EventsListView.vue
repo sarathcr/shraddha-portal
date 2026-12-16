@@ -1,176 +1,273 @@
 <script setup lang="ts">
-import PageTitle from '@/shared/components/PageTitle.vue'
-import EventCard from '../components/EventCard.vue'
-import EventCardSkeleton from '@/shared/components/skeletons/EventCardSkeleton.vue'
-import EmptyState from '@/shared/components/EmptyState.vue'
-import { useEvents } from '../composables/useEvents'
-import { useRoute } from 'vue-router'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { Dialog, Toast } from 'primevue'
-import AppButton from '@/shared/components/AppButton.vue'
-import EventForm from '../components/EventForm.vue'
-import { useEventForm } from '../composables/useEventForm'
-import type { EventFormPayload, EventFormData } from '@/modules/events/types/event.types'
-import DialogFooter from '@/shared/components/DialogFooter.vue'
-import { useModulePermissions } from '@/shared/composables/useModulePermissions'
+import {
+  AppBadge,
+  AppButton,
+  AppConfirmPopup,
+  AppToast,
+  BaseTable,
+  ConfirmDialog,
+  PageLayout,
+  RecordActionMenu,
+  TruncatedText,
+  TableSearch,
+  ViewModeToggle,
+  AppTabs,
+  AppTabList,
+  AppAlert,
+  AdvancedFilter,
+  AdvancedFilterButton,
+} from '@/shared/components'
+import EventCommitteeSelector from '../components/EventCommitteeSelector.vue'
+import EventsCardGrid from '../components/EventsCardGrid.vue'
+import { useEventsListView } from '../composables/useEventsListView'
+import ListErrorState from '@/modules/request-management/components/ListErrorState.vue'
 
-const MODULE_NAME: string = 'Events'
-
-const { canCreate } = useModulePermissions(MODULE_NAME)
-
-const route = useRoute()
-const EventFormDialogVisible = ref(false)
-const formMode = ref<'create' | 'edit'>('create')
-const { submitEvent } = useEventForm()
-const selectedEvent = ref<EventFormData | null>(null)
-const eventFormRef = ref<InstanceType<typeof EventForm> | null>(null)
-
-const openCreateEventDialog = (): void => {
-  formMode.value = 'create'
-  EventFormDialogVisible.value = true
-}
-
-const rawId = route.params.id
-const eventTypeId = rawId && rawId !== 'undefined' ? String(rawId) : ''
-const eventTypeName =
-  (Array.isArray(route.query.name) ? route.query.name[0] : route.query.name) ||
-  (eventTypeId ? '' : 'All Events')
-const scrollContainer = ref<HTMLElement | null>(null)
-
-const getEventFilters = (): Record<string, string> => {
-  return eventTypeId ? { eventTypeId } : {}
-}
-
-const { events, loading, error, hasMore, loadEvents, loadMore } = useEvents()
-
-const handleScroll = (): void => {
-  if (!hasMore.value || loading.value) {
-    return
-  }
-
-  const bottomReached = window.innerHeight + window.scrollY >= document.body.offsetHeight - 200
-
-  if (bottomReached) {
-    void loadMore(getEventFilters())
-  }
-}
-
-const handleEventSubmit = async (payload: EventFormPayload): Promise<void> => {
-  const resp = await submitEvent(payload)
-  if (resp.data) {
-    events.value = []
-    hasMore.value = true
-
-    await loadEvents(getEventFilters())
-  }
-  EventFormDialogVisible.value = false
-}
-
-onMounted(() => {
-  void loadEvents(getEventFilters())
-  scrollContainer.value?.addEventListener('scroll', handleScroll)
-})
-
-onUnmounted(() => {
-  scrollContainer.value?.removeEventListener('scroll', handleScroll)
-})
-
-watch(EventFormDialogVisible, (visible) => {
-  if (visible && scrollContainer.value) {
-    scrollContainer.value.style.overflowY = 'hidden'
-  } else if (scrollContainer.value) {
-    scrollContainer.value.style.overflowY = 'auto'
-  }
-})
+const {
+  canCreate,
+  canCreateEvent,
+  canUpdate,
+  canDelete,
+  deleteDialogVisible,
+  eventTypeName,
+  selectedCommitteeId,
+  committees,
+  committeesLoading,
+  openCreateEventDialog,
+  onStatusTabChange,
+  navigateToDetail,
+  handleDeleteConfirmation,
+  onDeleteEvent,
+  handleCommitteeChange,
+  handleCardDelete,
+  loading,
+  error,
+  totalRecords,
+  pageSize,
+  pageNumber,
+  goToPage,
+  tableKey,
+  onLazyLoad,
+  retry,
+  searchQuery,
+  applySearch,
+  selectedStatus,
+  viewMode,
+  statusTabs,
+  columns,
+  tableRows,
+  filteredEvents,
+  handleEditEvent,
+  handleCardEdit,
+  selectedCommittee,
+  advancedFilterFields,
+  advancedFilterValues,
+  advancedFilterVisible,
+  advancedFilterLoading,
+  applyAdvancedFilters,
+} = useEventsListView()
 </script>
 
 <template>
-  <div ref="scrollContainer" class="overflow-y-auto">
-    <div class="flex items-center justify-between mb-4">
-      <PageTitle :pageName="eventTypeName" />
-      <AppButton
-        v-if="canCreate"
-        label="Create Event"
-        icon="pi pi-plus"
-        variant="primary"
-        @click="openCreateEventDialog"
+  <PageLayout :title="eventTypeName || 'Events'">
+    <template v-if="committees.length" #actions>
+      <EventCommitteeSelector
+        v-model="selectedCommitteeId"
+        :committees="committees"
+        @change="handleCommitteeChange"
       />
-    </div>
-    <Toast />
-    <Dialog
-      class="m-4"
-      v-model:visible="EventFormDialogVisible"
-      :header="formMode === 'create' ? 'Create Event' : 'Edit Event'"
-      :style="{ width: '50rem' }"
-      modal
-    >
-      <EventForm
-        ref="eventFormRef"
-        :eventTypeId="eventTypeId"
-        :initialData="formMode === 'edit' ? selectedEvent : null"
-        @submit="handleEventSubmit"
-        @cancel="EventFormDialogVisible = false"
-      >
-      </EventForm>
-      <template #footer>
-        <DialogFooter
-          @cancel="EventFormDialogVisible = false"
-          @submit="(eventFormRef as any)?.onSubmit?.()"
-        />
-      </template>
-    </Dialog>
-    <div
-      v-if="loading && events.length === 0"
-      class="grid lg:grid-cols-2 xl:grid-cols-4 gap-4 mt-4"
-    >
-      <EventCardSkeleton v-for="i in 4" :key="i" />
-    </div>
+    </template>
 
-    <!-- ERROR STATE -->
-    <div
-      v-else-if="error"
-      class="p-8 bg-red-50/60 border border-red-200 rounded-2xl text-center my-6 flex flex-col items-center justify-center gap-2"
-    >
-      <div
-        class="size-12 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-xl"
-      >
-        <i class="pi pi-exclamation-triangle"></i>
-      </div>
-      <p class="font-semibold text-slate-800 text-sm">Failed to load events</p>
-      <p class="text-xs text-red-600 max-w-md">{{ error }}</p>
-    </div>
-
-    <!-- EMPTY STATE -->
-    <EmptyState
-      v-else-if="events.length === 0"
-      title="No Events Found"
-      :description="
-        eventTypeId
-          ? `There are no events listed under &quot;${eventTypeName}&quot; yet. Create a new event to start organizing and engaging your community.`
-          : 'There are currently no events scheduled in the system. Start by creating your first event.'
-      "
-      icon="pi pi-calendar-times"
-      :actionLabel="canCreate ? 'Create Event' : ''"
-      actionIcon="pi pi-plus"
-      :showAction="canCreate"
-      @action="openCreateEventDialog"
+    <AppToast />
+    <AppConfirmPopup class="mx-4" />
+    <ConfirmDialog
+      v-model:visible="deleteDialogVisible"
+      title="Confirm Deletion"
+      message="Are you sure you want to delete this event? This action cannot be undone."
+      confirm-label="Delete"
+      cancel-label="Cancel"
+      @confirm="onDeleteEvent"
     />
+    <div
+      class="events__content w-full overflow-hidden rounded-shr-12 border border-neutral-divider bg-neutral-surface shadow-shr-subtle"
+    >
+      <div class="block w-full min-h-12 border-b border-neutral-divider bg-neutral-surface">
+        <AppTabs
+          :value="selectedStatus"
+          scrollable
+          data-testid="event-status-tabs"
+          class="block w-full"
+          @update:value="onStatusTabChange"
+        >
+          <AppTabList :tabs="statusTabs" :selected-value="selectedStatus" />
+        </AppTabs>
+      </div>
 
-    <!-- EVENTS LIST GRID -->
-    <div v-else class="grid lg:grid-cols-2 xl:grid-cols-4 gap-4 mt-4">
-      <EventCard
-        v-for="(event, index) in events"
-        :key="index"
-        :name="event.name"
-        :description="event.description"
-        :startDate="event.startDate"
-        :endDate="event.endDate"
-        :status="event.status"
+      <header
+        class="flex flex-col gap-3.5 border-b border-neutral-divider bg-neutral-surface p-4 sm:px-6 sm:py-4"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+            <TableSearch
+              v-model="searchQuery"
+              input-id="event-search-input"
+              placeholder="Search events"
+              @search="applySearch"
+            />
+          </div>
+
+          <div class="flex shrink-0 items-center gap-3 self-end sm:self-auto">
+            <AdvancedFilterButton
+              :fields="advancedFilterFields"
+              :model-value="advancedFilterValues"
+              @click="advancedFilterVisible = true"
+            />
+            <ViewModeToggle v-model="viewMode" />
+
+            <AppButton
+              v-if="canCreate"
+              data-testid="create-event-btn"
+              label="Create Event"
+              icon="pi pi-plus"
+              variant="primary"
+              :disabled="!canCreateEvent || committees.length === 0"
+              @click="openCreateEventDialog"
+            />
+          </div>
+        </div>
+
+        <AppAlert
+          v-if="canCreate && !committeesLoading && !loading && committees.length === 0"
+          tone="info"
+          message="An active committee is required to create an event."
+          class="w-full"
+          data-testid="no-active-committee-note"
+        />
+        <AppAlert
+          v-else-if="
+            canCreate && !committeesLoading && !loading && selectedCommittee && !canCreateEvent
+          "
+          tone="info"
+          message="Events cannot be created for an inactive committee."
+          class="w-full"
+          data-testid="inactive-committee-note"
+        />
+      </header>
+
+      <ListErrorState
+        v-if="error && !(loading || committeesLoading)"
+        :message="error"
+        test-id="events-error-state"
+        @retry="retry"
+      />
+
+      <div
+        v-else-if="!(loading || committeesLoading) && filteredEvents.length === 0"
+        data-testid="empty-events-state"
+        class="flex flex-col items-center justify-center py-16 px-shr-md text-center"
+      >
+        <div
+          class="flex size-14 items-center justify-center rounded-full bg-brand-primary-light text-brand-primary mb-3"
+        >
+          <i class="pi pi-calendar-times text-2xl" aria-hidden="true"></i>
+        </div>
+        <h3 class="font-poppins text-role-card-title font-semibold text-neutral-text">
+          No events found
+        </h3>
+      </div>
+
+      <div v-else-if="viewMode === 'table'" data-testid="events-table-wrapper">
+        <BaseTable
+          :key="tableKey"
+          :columns="columns"
+          :rows="tableRows"
+          :totalRecords="totalRecords"
+          :rowsPerPage="pageSize"
+          :loading="loading || committeesLoading === true"
+          :lazy="true"
+          :rowClickable="true"
+          :paginator="true"
+          data-testid="events-base-table"
+          @lazy:load="onLazyLoad"
+          @row-click="(row) => navigateToDetail(row.id as string)"
+        >
+          <template #body-name="{ row }">
+            <div class="flex flex-col">
+              <TruncatedText
+                :text="row.name"
+                class="font-poppins text-role-label font-semibold text-neutral-text hover:text-brand-primary transition-colors cursor-pointer"
+                @click.stop="navigateToDetail(row.id)"
+              />
+            </div>
+          </template>
+
+          <template #body-startDateTime="{ row }">
+            <span class="font-poppins text-role-label text-neutral-text-secondary">
+              {{ row.startDateTime }}
+            </span>
+          </template>
+
+          <template #body-endDateTime="{ row }">
+            <span class="font-poppins text-role-label text-neutral-text-secondary">
+              {{ row.endDateTime }}
+            </span>
+          </template>
+
+          <template #body-status="{ row }">
+            <AppBadge
+              :value="row.status"
+              :tone="
+                row.status === 'Cancelled'
+                  ? 'danger'
+                  : row.status === 'Completed' || row.status === 'Ongoing'
+                    ? 'success'
+                    : row.status === 'Scheduled'
+                      ? 'brand'
+                      : 'warning'
+              "
+              size="sm"
+            />
+          </template>
+
+          <!-- View-only users open details by clicking the row, so no actions column -->
+          <template v-if="canUpdate || canDelete" #actions="{ row }">
+            <RecordActionMenu
+              :title="`Actions for ${row.name}`"
+              :data-testid="`actions-event-${row.id ?? row.name}`"
+              can-view
+              :can-update="canUpdate && !['Completed', 'Cancelled'].includes(row.status)"
+              :can-delete="canDelete"
+              @view="navigateToDetail(row.id)"
+              @edit="handleEditEvent(row)"
+              @delete="handleDeleteConfirmation(row as Record<string, unknown>)"
+            />
+          </template>
+        </BaseTable>
+      </div>
+
+      <EventsCardGrid
+        v-else
+        :events="filteredEvents"
+        :loading="loading || committeesLoading === true"
+        :can-update="canUpdate"
+        :can-delete="canDelete"
+        :page-number="pageNumber"
+        :page-size="pageSize"
+        :total-records="totalRecords"
+        @view="navigateToDetail"
+        @edit="handleCardEdit"
+        @delete="handleCardDelete"
+        @page-change="goToPage"
       />
     </div>
 
-    <div v-if="loading && events.length > 0" class="p-4 grid lg:grid-cols-2 xl:grid-cols-4 gap-4">
-      <EventCardSkeleton v-for="i in 4" :key="'lazy-' + i" />
-    </div>
-  </div>
+    <AdvancedFilter
+      v-model:visible="advancedFilterVisible"
+      v-model="advancedFilterValues"
+      :fields="advancedFilterFields"
+      :loading="advancedFilterLoading"
+      title="Filter events"
+      @apply="applyAdvancedFilters"
+      @reset="applyAdvancedFilters"
+    />
+  </PageLayout>
 </template>

@@ -9,7 +9,7 @@ export interface AuthTokens {
 }
 
 export interface LoginResponse extends AuthTokens {
-  userPermissions?: any[]
+  userPermissions?: unknown[]
   avatarUrl?: string | null
   name?: string
   email?: string

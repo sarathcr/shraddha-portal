@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
-import BaseTable from '@/shared/components/BaseTable.vue'
+import { BaseTable } from '@/shared/components'
 import type { ColumnDef } from '@/shared/types/baseTable.types'
 
 const meta: Meta<typeof BaseTable> = {
@@ -55,5 +55,16 @@ export const LoadingState: Story = {
     rowsPerPage: 10,
     loading: true,
     paginator: true,
+  },
+}
+
+export const EmptyState: Story = {
+  args: {
+    columns: mockColumns,
+    rows: [],
+    totalRecords: 0,
+    rowsPerPage: 10,
+    loading: false,
+    paginator: false,
   },
 }

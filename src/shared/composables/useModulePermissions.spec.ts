@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useModulePermissions } from './useModulePermissions'
+import { MODULE_IDS } from '@/core/permissions/moduleIds'
 import * as permChecker from '@/core/permissions/permissionChecker'
 
 describe('useModulePermissions Composable', () => {
@@ -15,7 +16,7 @@ describe('useModulePermissions Composable', () => {
       (_, action) => action === 'READ' || action === 'CREATE',
     )
 
-    const perms = useModulePermissions('Dashboard')
+    const perms = useModulePermissions(MODULE_IDS.Dashboard)
 
     expect(perms.hasAnyAccess.value).toBe(true)
     expect(perms.canRead.value).toBe(true)

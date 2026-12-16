@@ -11,7 +11,7 @@ export async function fetchAvailableModules(force = false): Promise<ModuleApiDat
     return cachedModules
   }
   try {
-    const response = await api.get('/authorization/modules')
+    const response = await api.get('/modules')
     const modules: ModuleApiData[] = response.data?.data || []
     cachedModules = modules
     return modules

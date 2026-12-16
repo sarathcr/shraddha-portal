@@ -1,5 +1,6 @@
 import { definePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
+import AuraFloatLabel from '@primeuix/themes/aura/floatlabel'
 
 export const myPreset = definePreset(Aura, {
   semantic: {
@@ -67,16 +68,60 @@ export const myPreset = definePreset(Aura, {
     inputtext: {
       root: {
         borderRadius: '{border.radius.md}',
+        focusBorderColor: 'var(--color-brand-primary)',
+        focusRing: {
+          color: 'color-mix(in srgb, var(--color-brand-primary) 20%, transparent)',
+        },
+      },
+    },
+    textarea: {
+      root: {
+        focusBorderColor: 'var(--color-brand-primary)',
+        focusRing: {
+          color: 'color-mix(in srgb, var(--color-brand-primary) 20%, transparent)',
+        },
+      },
+    },
+    floatlabel: {
+      ...AuraFloatLabel,
+      root: {
+        ...AuraFloatLabel.root,
+        focusColor: 'var(--color-brand-primary)',
       },
     },
     accordion: {
+      panel: {
+        borderWidth: '0',
+      },
       header: {
+        background: '{surface.100}',
+        hoverBackground: '{surface.0}',
+        activeBackground: '{surface.100}',
+        activeHoverBackground: '{surface.0}',
+        borderWidth: '0',
         borderRadius: '{border.radius.md}',
+      },
+      content: {
+        background: '{surface.0}',
+        borderWidth: '1px',
+        borderColor: '{content.border.color}',
       },
     },
     tabs: {
       navButton: {
         shadow: 'none',
+      },
+      // Grey baseline and active underline share one thickness; tabs and the bar overlap the baseline
+      tablist: {
+        borderWidth: '0 0 2px 0',
+      },
+      tab: {
+        borderWidth: '0 0 2px 0',
+        margin: '0 0 -2px 0',
+      },
+      activeBar: {
+        height: '2px',
+        bottom: '-2px',
       },
     },
   },

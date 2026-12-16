@@ -1,6 +1,5 @@
 <script lang="ts">
-import { FloatLabel, InputText, Password } from 'primevue'
-import AppButton from '@/shared/components/AppButton.vue'
+import { AppButton, AppFloatLabel, AppInputText, AppPassword } from '@/shared/components'
 import type { LoginCredentials } from '@/modules/auth/types/login.types'
 import { defineComponent } from 'vue'
 import { useForm, useField } from 'vee-validate'
@@ -10,9 +9,9 @@ import { useLogin } from '@/modules/auth/composables/useLogin'
 export default defineComponent({
   name: 'LoginForm',
   components: {
-    FloatLabel,
-    InputText,
-    Password,
+    AppFloatLabel,
+    AppInputText,
+    AppPassword,
     AppButton,
   },
   setup() {
@@ -41,57 +40,65 @@ export default defineComponent({
 </script>
 
 <template>
-  <div class="login-form flex items-center justify-center w-full">
-    <div class="login-form__content w-full">
-      <h2 class="text-xl sm:text-2xl font-extrabold mb-1 text-center text-slate-800">
-        Welcome Back 👋
-      </h2>
-      <p class="text-xs sm:text-sm text-slate-500 mb-6 text-center">
-        Today is a new day. It's your day. You shape it.
-      </p>
-      <form @submit.prevent="onSubmit">
-        <div class="flex flex-col gap-2">
-          <div class="form-group mb-4">
-            <FloatLabel variant="on">
-              <InputText
-                class="w-full"
-                id="email"
-                inputmode="email"
-                v-model="email"
-                :class="{ 'p-invalid': errors.email }"
-              />
-              <label for="email">Username</label>
-            </FloatLabel>
-            <small v-if="errors.email" class="text-red-500 absolute">{{ errors.email }}</small>
-          </div>
+  <div class="login-form w-full">
+    <h1
+      class="font-poppins text-role-page-title tracking-role-page-title font-semibold text-neutral-text"
+    >
+      Welcome back
+    </h1>
+    <p class="mt-shr-xs font-poppins text-role-label text-neutral-text-muted">
+      Together, We Build More.
+    </p>
 
-          <div class="form-group mb-4">
-            <FloatLabel variant="on">
-              <Password
-                class="w-full"
-                input-class="w-full"
-                id="password"
-                v-model="password"
-                toggleMask
-                :class="{ 'p-invalid': errors.password }"
-              />
-              <label for="password">Password</label>
-            </FloatLabel>
-            <small v-if="errors.password" class="text-red-500 absolute">{{
-              errors.password
-            }}</small>
-          </div>
-        </div>
-
-        <a
-          href="/forgot-password"
-          class="text-[14px] text-[var(--p-primary-500)] mb-4 block text-right"
+    <form class="mt-shr-4xl flex flex-col gap-shr-xl" novalidate @submit.prevent="onSubmit">
+      <div>
+        <AppFloatLabel variant="on">
+          <AppInputText
+            id="email"
+            v-model="email"
+            inputmode="email"
+            autocomplete="username"
+            class="w-full"
+            :invalid="!!errors.email"
+          />
+          <label for="email">Username</label>
+        </AppFloatLabel>
+        <small
+          v-if="errors.email"
+          class="mt-shr-xs block font-poppins text-role-caption text-semantic-error"
         >
-          Forgot Password?
-        </a>
+          {{ errors.email }}
+        </small>
+      </div>
 
-        <AppButton type="submit" class="w-full" label="Login" :loading="isLoading" />
-      </form>
-    </div>
+      <div>
+        <AppFloatLabel variant="on">
+          <AppPassword
+            v-model="password"
+            input-id="password"
+            autocomplete="current-password"
+            toggleMask
+            fluid
+            :invalid="!!errors.password"
+          />
+          <label for="password">Password</label>
+        </AppFloatLabel>
+        <small
+          v-if="errors.password"
+          class="mt-shr-xs block font-poppins text-role-caption text-semantic-error"
+        >
+          {{ errors.password }}
+        </small>
+      </div>
+
+      <router-link
+        to="/forgot-password"
+        class="-mt-shr-sm self-end font-poppins text-role-label font-medium text-brand-primary hover:text-brand-primary-hover hover:underline"
+      >
+        Forgot password?
+      </router-link>
+
+      <AppButton type="submit" size="large" label="Login" class="w-full" :loading="isLoading" />
+    </form>
   </div>
 </template>

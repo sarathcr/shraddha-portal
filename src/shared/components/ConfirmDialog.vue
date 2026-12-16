@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Dialog from 'primevue/dialog'
-import AppButton from '@/shared/components/AppButton.vue'
+import AppButton from './AppButton.vue'
+import AppDialog from './AppDialog.vue'
 
 withDefaults(
   defineProps<{
@@ -22,7 +22,7 @@ withDefaults(
     cancelLabel: 'Cancel',
     confirmVariant: 'danger',
     icon: 'pi pi-exclamation-triangle',
-    iconClass: 'text-red-600 text-3xl',
+    iconClass: 'text-red-600 text-shr-3xl',
     loading: false,
     width: '30rem',
   },
@@ -42,20 +42,28 @@ const onCancel = (): void => {
 const onConfirm = (): void => {
   emit('confirm')
 }
+// The close icon and Escape only ask to hide, so they must cancel: a parent that listens for
+// `cancel` alone would otherwise leave the dialog open
+const onUpdateVisible = (val: boolean): void => {
+  if (val) emit('update:visible', true)
+  else onCancel()
+}
 </script>
 
 <template>
-  <Dialog
+  <AppDialog
+    :draggable="false"
     :visible="visible"
     :header="title"
     :style="{ width }"
     modal
-    @update:visible="(val) => emit('update:visible', val)"
-    @hide="onCancel"
+    @update:visible="onUpdateVisible"
   >
     <div class="flex items-center gap-4">
       <i :class="[icon, iconClass]" />
-      <span class="text-slate-700 text-sm leading-relaxed">{{ message }}</span>
+      <span class="text-neutral-text-secondary font-poppins text-role-body leading-relaxed">{{
+        message
+      }}</span>
     </div>
     <template #footer>
       <AppButton :label="cancelLabel" variant="secondary" @click="onCancel" />
@@ -66,5 +74,5 @@ const onConfirm = (): void => {
         @click="onConfirm"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>

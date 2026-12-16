@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import AppLogo from '@/shared/components/AppLogo.vue'
+import { AppLogo } from '@/shared/components'
 
 describe('AppLogo Component', () => {
   it('renders title and logo correctly with emblem variant', () => {
     const wrapper = mount(AppLogo)
 
     expect(wrapper.text()).toContain('SHRADDHA')
-    expect(wrapper.text()).toContain('Connect | Engage | Support')
+    expect(wrapper.text()).not.toContain('Connect | Engage | Support')
 
     const img = wrapper.find('img')
     expect(img.exists()).toBe(true)

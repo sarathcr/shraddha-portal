@@ -65,4 +65,18 @@ describe('ConfirmDialog Component', () => {
     expect(wrapper.emitted('update:visible')).toBeTruthy()
     expect(wrapper.emitted('update:visible')![0]).toEqual([false])
   })
+
+  it('cancels when the dialog asks to close, as from the close icon or Escape', () => {
+    const wrapper = mountComponent()
+    wrapper.findComponent({ name: 'AppDialog' }).vm.$emit('update:visible', false)
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+  })
+
+  it('does not cancel when the dialog closes after confirming', async () => {
+    const wrapper = mountComponent()
+    await wrapper.setProps({ visible: false })
+    wrapper.findComponent({ name: 'AppDialog' }).vm.$emit('hide')
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+  })
 })
