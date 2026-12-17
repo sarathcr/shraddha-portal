@@ -310,13 +310,13 @@ describe('RolesTab', () => {
       })
     type Wrapper = ReturnType<typeof mountTab>
     const toggle = (wrapper: Wrapper) =>
-      wrapper.get<HTMLInputElement>('input[aria-label^="Set Administrator"]')
+      wrapper.get<HTMLButtonElement>('button[role="switch"][aria-label^="Set Administrator"]')
     const inactivationDialog = (wrapper: Wrapper) =>
       wrapper
         .findAllComponents(ConfirmDialogStub)
         .find((dialog) => dialog.props('title') === 'Inactivate Role')!
     const switchOff = async (wrapper: Wrapper) => {
-      await toggle(wrapper).trigger('change')
+      await toggle(wrapper).trigger('click')
       await flushPromises()
     }
 
@@ -336,7 +336,7 @@ describe('RolesTab', () => {
         'Are you sure you want to inactivate "Administrator"? Users assigned to this role will lose the permissions it grants.',
       )
       expect(state.onStatusToggle).not.toHaveBeenCalled()
-      expect(toggle(wrapper).element.checked).toBe(true)
+      expect(toggle(wrapper).attributes('aria-checked')).toBe('true')
     })
 
     it('inactivates the role on Save and shows loading while the request runs', async () => {
@@ -365,7 +365,7 @@ describe('RolesTab', () => {
       finish()
       await flushPromises()
       expect(inactivationDialog(wrapper).props('visible')).toBe(false)
-      expect(toggle(wrapper).element.checked).toBe(false)
+      expect(toggle(wrapper).attributes('aria-checked')).toBe('false')
     })
 
     it('keeps the role Active and sends nothing on Cancel', async () => {
@@ -377,7 +377,7 @@ describe('RolesTab', () => {
 
       expect(state.onStatusToggle).not.toHaveBeenCalled()
       expect(inactivationDialog(wrapper).props('visible')).toBe(false)
-      expect(toggle(wrapper).element.checked).toBe(true)
+      expect(toggle(wrapper).attributes('aria-checked')).toBe('true')
     })
 
     it('keeps the role Active when the inactivation request fails', async () => {
@@ -391,13 +391,13 @@ describe('RolesTab', () => {
       expect(state.onStatusToggle).toHaveBeenCalledOnce()
       expect(state.roles[0]!.isActive).toBe(true)
       expect(inactivationDialog(wrapper).props('visible')).toBe(false)
-      expect(toggle(wrapper).element.checked).toBe(true)
+      expect(toggle(wrapper).attributes('aria-checked')).toBe('true')
     })
 
     it('activates an inactive role straight away with no dialog', async () => {
       state.roles[0]!.isActive = false
       const wrapper = mountTab()
-      await toggle(wrapper).trigger('change')
+      await toggle(wrapper).trigger('click')
       await flushPromises()
 
       expect(state.onStatusToggle).toHaveBeenCalledWith(

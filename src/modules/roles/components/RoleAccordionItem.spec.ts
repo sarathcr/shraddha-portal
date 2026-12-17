@@ -19,7 +19,20 @@ const role = (roleName: string): Role => ({
   isEligibleApprover: false,
 })
 
-const mountItem = (roleName: string) =>
+type PermissionModuleFixture = {
+  moduleId: string
+  moduleName: string
+  parentModuleId?: number | null
+  parentModuleName?: string | null
+  permissions: string[]
+}
+
+const mountItem = (
+  roleName: string,
+  permissionModules: PermissionModuleFixture[] = [
+    { moduleId: 'm1', moduleName: 'Finance', permissions: ['READ'] },
+  ],
+) =>
   mount(RoleAccordionItem, {
     props: {
       role: role(roleName),
@@ -29,7 +42,7 @@ const mountItem = (roleName: string) =>
       canViewHistory: true,
       isSavingPermissions: false,
       permissionsChanged: true,
-      permissionModules: [{ moduleId: 'm1', moduleName: 'Finance', permissions: ['READ'] }],
+      permissionModules,
     },
     global: { plugins: [PrimeVue] },
   })
@@ -52,5 +65,41 @@ describe('RoleAccordionItem', () => {
     expect(menu.props('deleteDisabledReason')).toBeUndefined()
     expect(wrapper.findComponent(AppToggleSwitch).props('disabled')).toBe(false)
     expect(wrapper.findComponent(PermissionModuleCard).props('disabled')).toBe(false)
+  })
+
+  it('hides Finance and Settings main permission cards but keeps their child cards', () => {
+    const wrapper = mountItem('Admin', [
+      {
+        moduleId: '6',
+        moduleName: 'Finance',
+        permissions: ['READ'],
+      },
+      {
+        moduleId: '13',
+        moduleName: 'Fund Groups',
+        parentModuleId: 6,
+        parentModuleName: 'Finance',
+        permissions: ['READ'],
+      },
+      {
+        moduleId: '1002',
+        moduleName: 'Settings',
+        permissions: [],
+      },
+      {
+        moduleId: '2',
+        moduleName: 'Roles and Access',
+        parentModuleId: 1002,
+        parentModuleName: 'Settings',
+        permissions: [],
+      },
+    ])
+
+    const cardTitles = wrapper
+      .findAllComponents(PermissionModuleCard)
+      .map((card) => card.props('title'))
+    expect(cardTitles).toEqual(['Fund Groups', 'Roles and Access'])
+    expect(wrapper.text()).toContain('Finance')
+    expect(wrapper.text()).toContain('Settings')
   })
 })

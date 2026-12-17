@@ -14,6 +14,42 @@ import { useForm, useField } from 'vee-validate'
 import { roleSchema } from '@/modules/roles/schemas/roleSchema'
 import type { Role } from '@/modules/roles/types/role.types'
 import { usePermissionStore } from '@/core/permissions/permissionStore'
+import type { ModuleApiData } from '@/core/permissions/types/module.types'
+
+const HIDDEN_ROLE_MODULE_IDS = new Set(['6', '1002'])
+
+function buildRoleModuleOptions(apiData: ModuleApiData[]): { id: string; name: string }[] {
+  const visibleModules = apiData.filter(
+    (item) => !HIDDEN_ROLE_MODULE_IDS.has(String(item.id).trim()),
+  )
+  const nameById = new Map(visibleModules.map((item) => [String(item.id), item.module]))
+  const childrenByParent = new Map<string, ModuleApiData[]>()
+  const roots: ModuleApiData[] = []
+
+  for (const item of visibleModules) {
+    if (item.parentModuleId != null && nameById.has(String(item.parentModuleId).trim())) {
+      const parentId = String(item.parentModuleId).trim()
+      childrenByParent.set(parentId, [...(childrenByParent.get(parentId) ?? []), item])
+    } else {
+      roots.push(item)
+    }
+  }
+
+  const options: { id: string; name: string }[] = []
+  const appendOrdered = (item: ModuleApiData): void => {
+    const parentName =
+      item.parentModuleName ??
+      (item.parentModuleId != null ? nameById.get(String(item.parentModuleId).trim()) : null)
+    options.push({
+      id: String(item.id),
+      name: parentName ? `${parentName} › ${item.module}` : item.module,
+    })
+    for (const child of childrenByParent.get(String(item.id).trim()) ?? []) appendOrdered(child)
+  }
+  for (const root of roots) appendOrdered(root)
+  // Keep the ID exclusion as a final UI-level guard; child modules remain available.
+  return options.filter((option) => !HIDDEN_ROLE_MODULE_IDS.has(option.id.trim()))
+}
 
 const props = defineProps<{
   initialData?: Role | null
@@ -92,40 +128,7 @@ async function loadModules(): Promise<void> {
   loadingModules.value = true
   try {
     const apiData = await permissionStore.fetchAvailableModules(true)
-    const nameById = new Map(apiData.map((item) => [String(item.id), item.module]))
-    const childrenByParent = new Map<string, typeof apiData>()
-    const roots: typeof apiData = []
-
-    for (const item of apiData) {
-      if (item.parentModuleId != null && nameById.has(String(item.parentModuleId))) {
-        const key = String(item.parentModuleId)
-        const list = childrenByParent.get(key) ?? []
-        list.push(item)
-        childrenByParent.set(key, list)
-      } else {
-        roots.push(item)
-      }
-    }
-
-    const ordered: { id: string; name: string }[] = []
-    const appendOrdered = (item: (typeof apiData)[number]): void => {
-      const parentName =
-        item.parentModuleName ||
-        (item.parentModuleId != null ? nameById.get(String(item.parentModuleId)) : null)
-      ordered.push({
-        id: item.id,
-        name: parentName ? `${parentName} › ${item.module}` : item.module,
-      })
-      for (const child of childrenByParent.get(String(item.id)) ?? []) {
-        appendOrdered(child)
-      }
-    }
-
-    for (const root of roots) {
-      appendOrdered(root)
-    }
-
-    modules.value = ordered
+    modules.value = buildRoleModuleOptions(apiData)
   } catch (error) {
     console.error('Failed to load modules:', error)
   } finally {

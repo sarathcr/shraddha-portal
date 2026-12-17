@@ -33,7 +33,12 @@ const updatePermissions = (value: boolean | string[]): void => {
       </span>
     </header>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-3 py-2.5">
-      <div v-for="permission in permissions" :key="permission" class="flex items-center gap-2">
+      <div
+        v-for="permission in permissions"
+        :key="permission"
+        class="flex items-center gap-2"
+        :class="{ 'permission-control-disabled': disabled }"
+      >
         <AppCheckbox
           :inputId="`${moduleId}-${permission}`"
           :modelValue="modelValue"
@@ -44,7 +49,7 @@ const updatePermissions = (value: boolean | string[]): void => {
         <label
           :for="`${moduleId}-${permission}`"
           class="font-poppins text-role-label text-neutral-text"
-          :class="disabled ? '!cursor-not-allowed' : 'cursor-pointer'"
+          :class="disabled ? 'cursor-not-allowed' : 'cursor-pointer'"
         >
           {{ formatPermissionLabel(permission) }}
         </label>
@@ -52,3 +57,10 @@ const updatePermissions = (value: boolean | string[]): void => {
     </div>
   </section>
 </template>
+
+<style scoped>
+:deep(.permission-control-disabled),
+:deep(.permission-control-disabled *) {
+  cursor: not-allowed !important;
+}
+</style>

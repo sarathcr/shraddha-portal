@@ -65,6 +65,18 @@ export const myPreset = definePreset(Aura, {
         borderRadius: '{border.radius.md}',
       },
     },
+    toggleswitch: {
+      colorScheme: {
+        light: {
+          root: {
+            disabledBackground: '#8793c3',
+          },
+          handle: {
+            disabledBackground: '#ffffff',
+          },
+        },
+      },
+    },
     inputtext: {
       root: {
         borderRadius: '{border.radius.md}',

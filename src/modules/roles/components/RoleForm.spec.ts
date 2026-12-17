@@ -12,8 +12,12 @@ import RoleForm from './RoleForm.vue'
 vi.mock('@/core/permissions/permissionStore', () => ({
   usePermissionStore: () => ({
     fetchAvailableModules: vi.fn().mockResolvedValue([
-      { id: 'm1', module: 'Finance', parentModuleId: null },
-      { id: 'm2', module: 'Events', parentModuleId: null },
+      { id: '3', module: 'Events', parentModuleId: null },
+      { id: '4', module: 'Committee', parentModuleId: null },
+      { id: '6', module: 'Finance', parentModuleId: null },
+      { id: '13', module: 'Fund Groups', parentModuleId: 6, parentModuleName: 'Finance' },
+      { id: '1002', module: 'Settings', parentModuleId: null },
+      { id: '2', module: 'Roles and Access', parentModuleId: 1002, parentModuleName: 'Settings' },
     ]),
   }),
 }))
@@ -34,6 +38,18 @@ const selectAll = (wrapper: Awaited<ReturnType<typeof mountForm>>) =>
     .find((c) => c.props('inputId') === 'select-all-permissions')!
 
 describe('RoleForm select all permissions', () => {
+  it('omits only Finance and Settings while keeping their child modules', async () => {
+    const wrapper = mount(RoleForm, { global: { plugins: [PrimeVue] } })
+    await flushPromises()
+
+    expect(wrapper.findComponent(AppMultiSelect).props('options')).toEqual([
+      { id: '3', name: 'Events' },
+      { id: '4', name: 'Committee' },
+      { id: '13', name: 'Finance › Fund Groups' },
+      { id: '2', name: 'Settings › Roles and Access' },
+    ])
+  })
+
   it('ticks and clears every permission on every selected module', async () => {
     const wrapper = await mountForm()
     expect(selectAll(wrapper).props('modelValue')).toBe(false)

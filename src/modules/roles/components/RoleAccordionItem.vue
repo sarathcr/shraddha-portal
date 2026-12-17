@@ -12,6 +12,7 @@ import { getPermissionOptions } from '../composables/useRolePermissionsDraft'
 import { isSuperAdminRole } from '@/shared/utils/roleBadge'
 
 const SUPER_ADMIN_ROLE_LOCKED_REASON = 'The Super Admin role cannot be edited or deleted'
+const HIDDEN_MAIN_PERMISSION_MODULE_IDS = new Set(['6', '1002'])
 
 export interface RolePermissionCardItem {
   moduleId: string
@@ -200,6 +201,7 @@ const onStatusChange = async (value: boolean): Promise<void> => {
         </div>
         <div class="grid grid-cols-1 gap-shr-md sm:grid-cols-2 xl:grid-cols-3">
           <PermissionModuleCard
+            v-if="!HIDDEN_MAIN_PERMISSION_MODULE_IDS.has(group.parent.moduleId)"
             :module-id="`role-${role.id}-${group.parent.moduleId}`"
             :title="`${group.parent.moduleName} (Main)`"
             :permissions="getPermissionOptions(group.parent.permissions)"

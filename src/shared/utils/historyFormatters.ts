@@ -43,7 +43,10 @@ export interface HistoryPermissionsItem {
 }
 
 export type FormattedHistoryChange =
-  HistoryValueItem | HistoryChangeItem | HistoryListItem | HistoryPermissionsItem
+  | HistoryValueItem
+  | HistoryChangeItem
+  | HistoryListItem
+  | HistoryPermissionsItem
 
 const ACTION_LABELS: Record<string, string> = {
   Created: 'Created',

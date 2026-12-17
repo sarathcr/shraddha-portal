@@ -21,6 +21,7 @@ const emit = defineEmits<{
   <Checkbox
     v-bind="$attrs"
     class="app-checkbox"
+    :class="{ 'app-checkbox-disabled': disabled }"
     :modelValue="modelValue"
     :inputId="inputId"
     :value="value"
@@ -64,5 +65,41 @@ const emit = defineEmits<{
 :global(.app-checkbox:focus-within .p-checkbox-box) {
   outline: 2px solid color-mix(in srgb, var(--color-brand-primary) 28%, transparent);
   outline-offset: 2px;
+}
+
+:global(.app-checkbox.p-disabled),
+:global(.app-checkbox[data-p-disabled='true']),
+:global(.app-checkbox-disabled) {
+  cursor: not-allowed !important;
+}
+
+:global(.app-checkbox.p-disabled *),
+:global(.app-checkbox[data-p-disabled='true'] *),
+:global(.app-checkbox-disabled *) {
+  cursor: not-allowed !important;
+}
+
+:global(.app-checkbox-disabled .p-checkbox-box:hover),
+:global(.app-checkbox-disabled .p-checkbox-input),
+:global(.app-checkbox-disabled input) {
+  cursor: not-allowed !important;
+}
+
+:global(.app-checkbox.p-disabled .p-checkbox-box),
+:global(.app-checkbox[data-p-disabled='true'] .p-checkbox-box) {
+  border-color: var(--color-neutral-border) !important;
+  background-color: #f3f4f6 !important;
+}
+
+:global(.app-checkbox.p-disabled[data-p-checked='true'] .p-checkbox-box),
+:global(.app-checkbox.p-disabled.p-checkbox-checked .p-checkbox-box),
+:global(.app-checkbox[data-p-disabled='true'][data-p-checked='true'] .p-checkbox-box) {
+  border-color: #8793c3 !important;
+  background-color: #8793c3 !important;
+}
+
+:global(.app-checkbox.p-disabled .p-checkbox-icon),
+:global(.app-checkbox[data-p-disabled='true'] .p-checkbox-icon) {
+  color: #fff !important;
 }
 </style>
