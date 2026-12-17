@@ -4,14 +4,20 @@ import { AppDialog, AppFloatLabel, AppTextarea, DialogFooter } from '@/shared/co
 
 const MAX = 500
 
-/** Mark as Paid: waives a Pending member with a required comment (max 500) */
-const props = defineProps<{
-  /** The member being marked; null closes the dialog */
-  memberName: string | null
-  /** API error, shown below the field */
-  error: string
-  saving?: boolean
-}>()
+export type MarkVariant = 'paid' | 'not-paid'
+
+/** Mark as Paid (waived, counts as paid) or Mark as Not Paid: a required comment (max 500) */
+const props = withDefaults(
+  defineProps<{
+    variant?: MarkVariant
+    /** The member being marked; null closes the dialog */
+    memberName: string | null
+    /** API error, shown below the field */
+    error: string
+    saving?: boolean
+  }>(),
+  { variant: 'paid', saving: false },
+)
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -29,6 +35,13 @@ watch(
     fieldError.value = ''
   },
   { immediate: true },
+)
+
+const title = computed(() => (props.variant === 'paid' ? 'Mark as Paid' : 'Mark as Not Paid'))
+const note = computed(() =>
+  props.variant === 'paid'
+    ? "Collected doesn't change; the member counts as paid."
+    : "Collected doesn't change; the member counts as not paid.",
 )
 
 const visible = computed({
@@ -50,11 +63,11 @@ const save = (): void => {
 </script>
 
 <template>
-  <AppDialog v-model:visible="visible" modal header="Mark as Paid" :style="{ width: '30rem' }">
+  <AppDialog v-model:visible="visible" modal :header="title" :style="{ width: '30rem' }">
     <div class="flex flex-col gap-shr-md pt-shr-xs font-poppins">
       <p class="text-role-label text-neutral-text-secondary">
         Member: <span class="font-semibold text-neutral-text">{{ memberName }}</span
-        >. Collected doesn't change; the member counts as paid.
+        >. {{ note }}
       </p>
       <div>
         <AppFloatLabel variant="on">
@@ -84,7 +97,7 @@ const save = (): void => {
     </div>
     <template #footer>
       <DialogFooter
-        saveLabel="Mark as Paid"
+        :saveLabel="title"
         :saveLoading="saving"
         @cancel="emit('close')"
         @submit="save"

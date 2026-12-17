@@ -45,12 +45,14 @@ const deleteVisible = computed({
     @add="(group, m) => a.open('add', group, m)"
     @edit="(group, m) => a.open('edit', group, m)"
     @delete="(group, m) => a.askDelete('amount', group, m)"
-    @mark-paid="a.openMark"
+    @mark-paid="(group, m) => a.openMark('paid', group, m)"
+    @mark-not-paid="(group, m) => a.openMark('not-paid', group, m)"
     @remove-mark="(group, m) => a.askDelete('mark', group, m)"
   />
 
   <MarkPaidDialog
     :memberName="a.markTarget.value?.member.memberName ?? null"
+    :variant="a.markVariant.value"
     :error="a.markError.value"
     :saving="a.markSaving.value"
     @close="a.closeMark"

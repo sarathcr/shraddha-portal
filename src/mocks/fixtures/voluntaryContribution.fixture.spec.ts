@@ -31,7 +31,7 @@ describe('voluntary contribution fixture', () => {
   it('derives the DTO, with one deletable contribution without amounts', () => {
     expect(toVoluntaryDto(findVoluntaryRecord('vc-1')!)).toMatchObject({
       name: 'Temple Renovation',
-      collectedAmount: 5000,
+      collectedAmount: 3000,
       status: 'completed',
     })
     expect(toVoluntaryDto(findVoluntaryRecord('vc-2')!)).toMatchObject({ status: 'in-progress' })

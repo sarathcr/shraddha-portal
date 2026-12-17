@@ -237,7 +237,7 @@ describe('monthly contribution mock routes', () => {
   it('validates amounts and paid dates', () => {
     const errorsFor = (overrides: Record<string, unknown>) =>
       Object.keys(call(memberUrl('2026-10'), 'PUT', amount(overrides)).data.errors ?? {})
-    expect(errorsFor({ amount: 0 })).toEqual(['amount'])
+    expect(errorsFor({ amount: 0 })).toEqual([])
     expect(errorsFor({ amount: -5 })).toEqual(['amount'])
     expect(errorsFor({ amount: 10.123 })).toEqual(['amount'])
     expect(errorsFor({ amount: 10.1 })).toEqual([])
@@ -365,7 +365,7 @@ describe('voluntary contribution mock routes', () => {
       status: 'in-progress',
       collectedAmount: 1000,
     })
-    expect(call(url, 'PUT', { committeeId: ACTIVE, amount: 0, paidOn: '2026-11-25' }).status).toBe(
+    expect(call(url, 'PUT', { committeeId: ACTIVE, amount: -1, paidOn: '2026-11-25' }).status).toBe(
       400,
     )
     expect(call(url, 'DELETE').status).toBe(204)

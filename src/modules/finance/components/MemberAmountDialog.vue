@@ -15,7 +15,7 @@ export interface MemberAmountValues {
   paidOn: string
 }
 
-/** Add or edit a member's paid amount: amount `> 0` with 2 decimals, paid date not in the future */
+/** Add or edit a member's paid amount: amount `>= 0` with 2 decimals, paid date not in the future */
 const props = defineProps<{
   mode: MemberAmountDialogMode | null
   memberName: string
@@ -68,7 +68,7 @@ const visible = computed({
 const validate = (): boolean => {
   const next: typeof errors.value = {}
   const text = amount.value.trim()
-  if (!text || !(Number(text) > 0)) next.amount = 'Enter an amount greater than 0.'
+  if (!text || !(Number(text) >= 0)) next.amount = 'Enter a valid amount of 0 or more.'
   else if (!/^\d+(\.\d{1,2})?$/.test(text)) next.amount = 'Use at most 2 decimals.'
   if (!paidOn.value) next.paidOn = 'Paid date is required.'
   else if (paidOn.value > today()) next.paidOn = 'Paid date cannot be in the future.'

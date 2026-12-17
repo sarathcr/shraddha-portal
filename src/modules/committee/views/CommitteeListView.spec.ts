@@ -50,6 +50,12 @@ vi.mock('@/shared/composables/useHistory', () => ({
     loadHistory: state.loadHistory,
   }),
 }))
+vi.mock('../composables/useCommitteeEligibility', () => ({
+  useCommitteeEligibility: () => ({
+    isEligible: ref(true),
+    eligibilityMessages: ref([]),
+  }),
+}))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 const mountView = () =>

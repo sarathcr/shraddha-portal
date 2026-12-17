@@ -24,7 +24,7 @@ const props = withDefaults(
     groups: FundGroupCollectionDto[]
     /** Shows Due Amount; voluntary contributions have none */
     showDue?: boolean
-    /** Add Amount, Edit Amount and Mark as Paid */
+    /** Add Amount, Edit Amount, Mark as Paid and Mark as Not Paid */
     canEdit?: boolean
     /** Delete Amount and Remove Mark */
     canDelete?: boolean
@@ -45,6 +45,7 @@ const emit = defineEmits<{
   (e: 'edit', group: FundGroupCollectionDto, member: MemberContributionDto): void
   (e: 'delete', group: FundGroupCollectionDto, member: MemberContributionDto): void
   (e: 'mark-paid', group: FundGroupCollectionDto, member: MemberContributionDto): void
+  (e: 'mark-not-paid', group: FundGroupCollectionDto, member: MemberContributionDto): void
   (e: 'remove-mark', group: FundGroupCollectionDto, member: MemberContributionDto): void
   (e: 'transfer', group: FundGroupCollectionDto): void
 }>()
@@ -82,7 +83,7 @@ const menuItems = (group: FundGroupCollectionDto, member: MemberContributionDto)
     command: () => (emit as unknown as MemberEvent)(action, group, member),
   }))
 
-/** Comment, who marked it and when, for the info icon next to `Marked as paid` */
+/** Comment, who marked it and when, for the info icon next to a marked status */
 const markNote = (member: MemberContributionDto): string =>
   `${member.markedPaidComment ?? ''}\nMarked by ${member.markedPaidBy ?? '—'} on ${formatDate(member.markedPaidOn)}`
 
@@ -136,7 +137,7 @@ const rowsFor = (group: FundGroupCollectionDto) =>
               size="sm"
             />
             <i
-              v-if="row.status === 'marked-paid'"
+              v-if="row.status === 'marked-paid' || row.status === 'marked-not-paid'"
               v-tooltip.top="{
                 value: markNote(row.member),
                 pt: { text: { class: 'whitespace-pre-line' } },
@@ -144,7 +145,7 @@ const rowsFor = (group: FundGroupCollectionDto) =>
               class="pi pi-info-circle cursor-help text-brand-primary"
               tabindex="0"
               role="img"
-              :aria-label="`Marked as paid: ${markNote(row.member).replace('\n', '. ')}`"
+              :aria-label="`${row.status === 'marked-paid' ? 'Marked as paid' : 'Marked as not paid'}: ${markNote(row.member).replace('\n', '. ')}`"
               :data-testid="`mark-note-${row.memberId}`"
             ></i>
           </span>

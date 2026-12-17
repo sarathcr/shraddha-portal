@@ -31,7 +31,7 @@ const badgeProps = (isCustom: boolean) => ({
 <template>
   <AppSelect
     id="eventTypeId"
-    :modelValue="modelValue"
+    :modelValue="modelValue || null"
     required
     aria-required="true"
     :options="options"
@@ -39,6 +39,8 @@ const badgeProps = (isCustom: boolean) => ({
     optionValue="id"
     filter
     showClear
+    appendTo="self"
+    :pt="{ overlay: { style: { maxWidth: '100%', width: '100%' } } }"
     class="w-full"
     :class="{ '!border-red-500': invalid }"
     @update:modelValue="emit('update:modelValue', String($event ?? ''))"

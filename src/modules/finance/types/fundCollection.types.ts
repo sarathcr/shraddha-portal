@@ -12,7 +12,7 @@ export interface FundCollectionCommitteeDto {
 export type CollectionStatus = 'not-collected' | 'in-progress' | 'completed'
 /** Months are generated automatically, so a month always has a collection status */
 export type MonthStatus = CollectionStatus
-export type MemberContributionStatus = 'paid' | 'marked-paid' | 'pending'
+export type MemberContributionStatus = 'paid' | 'marked-paid' | 'marked-not-paid' | 'pending'
 /** `awaiting-approval` until the Treasurer approves the transfer request */
 export type TransferStatus = 'not-transferred' | 'awaiting-approval' | 'transferred'
 /** The Treasurer's decision on a transfer */
@@ -38,26 +38,30 @@ export interface MonthlyContributionSummaryDto {
 export interface MemberContributionDto {
   memberId: string
   memberName: string
-  /** Amount per member for monthly; null for voluntary */
+  /** Monthly: the remaining balance (0 once resolved); null for voluntary */
   dueAmount: number | null
   /** Null when nothing is recorded */
   paidAmount: number | null
   /** ISO date */
   paidOn: string | null
-  /** `paid` when `paidAmount` is set; `marked-paid` when waived with a comment */
+  /** `paid` when `paidAmount` is set (including 0); `marked-paid` when waived and `marked-not-paid` when declined, both with a comment */
   status: MemberContributionStatus
-  /** Set when `marked-paid` */
+  /** Set when `marked-paid` or `marked-not-paid` */
   markedPaidComment: string | null
   markedPaidBy: string | null
   /** ISO 8601 */
   markedPaidOn: string | null
 }
 
-export interface MarkPaidPayload {
+/** Comment for Mark as Paid and Mark as Not Paid */
+export interface MarkMemberPayload {
   committeeId: string
   /** Required, trimmed, max 500 */
   comment: string
 }
+
+/** @deprecated alias kept for existing imports; use `MarkMemberPayload` */
+export type MarkPaidPayload = MarkMemberPayload
 
 export interface FundGroupCollectionDto {
   fundGroupId: string
@@ -66,13 +70,13 @@ export interface FundGroupCollectionDto {
   /** Null for voluntary */
   expectedAmount: number | null
   collectedAmount: number
-  /** Paid plus marked-paid */
+  /** Paid, marked-paid and marked-not-paid: every resolved member */
   paidCount: number
   memberCount: number
   transferStatus: TransferStatus
-  /** Every member paid or marked-paid, something collected, and no transfer awaiting or approved */
+  /** Every member paid, marked-paid or marked-not-paid, something collected, and no transfer awaiting or approved */
   canTransfer: boolean
-  /** `completed` when every member is paid or marked-paid */
+  /** `completed` when every member is resolved */
   status: CollectionStatus
   members: MemberContributionDto[]
   /** The latest transfer: awaiting approval, approved, or rejected (then it can be submitted again) */
@@ -149,7 +153,7 @@ export interface MonthlyContributionDetailDto extends MonthlyContributionSummary
 
 export interface MemberAmountPayload {
   committeeId: string
-  /** Greater than 0, at most 2 decimals */
+  /** 0 or more, at most 2 decimals */
   amount: number
   /** ISO date, not in the future */
   paidOn: string

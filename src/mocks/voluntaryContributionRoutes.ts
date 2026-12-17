@@ -11,9 +11,11 @@ import {
 } from './mockRouteUtils'
 import { lookupCommittee, match } from './collectionRouteUtils'
 import {
+  MARK_NOT_PAID_PATH,
   MARK_PAID_PATH,
   MEMBER_PATH,
   deleteMemberAmount,
+  markMemberNotPaid,
   markMemberPaid,
   setMemberAmount,
 } from './memberAmounts'
@@ -31,7 +33,7 @@ import {
   type MockVoluntaryRecord,
 } from './fixtures/voluntaryContribution.fixture'
 import type {
-  MarkPaidPayload,
+  MarkMemberPayload,
   MemberAmountPayload,
   VoluntaryContributionPayload,
 } from '@/modules/finance/types/fundCollection.types'
@@ -179,9 +181,19 @@ const putAmount: MockRoute['handler'] = (url, _method, body) => {
 const markPaid: MockRoute['handler'] = (url, _method, body) => {
   const target = writable(url, 5)
   if ('error' in target) return target.error
-  const payload = parseJsonBody<MarkPaidPayload>(body)
+  const payload = parseJsonBody<MarkMemberPayload>(body)
   const response = markMemberPaid(target.record.fundGroups, url, payload)
   if (response.status === 200) amountHistory(target.record, url, 'Marked as paid', payload.comment)
+  return response
+}
+
+const markNotPaid: MockRoute['handler'] = (url, _method, body) => {
+  const target = writable(url, 5)
+  if ('error' in target) return target.error
+  const payload = parseJsonBody<MarkMemberPayload>(body)
+  const response = markMemberNotPaid(target.record.fundGroups, url, payload)
+  if (response.status === 200)
+    amountHistory(target.record, url, 'Marked as not paid', payload.comment)
   return response
 }
 
@@ -218,6 +230,7 @@ export const voluntaryContributionRoutes: MockRoute[] = [
   { pathMatcher: match('GET', `${ONE}\\/history\\/?(?:\\?|$)`), handler: getHistory },
   { pathMatcher: match('POST', `${ONE}${TRANSFER_PATH}$`), handler: postTransfer },
   { pathMatcher: match('PUT', `${ONE}${MARK_PAID_PATH}$`), handler: markPaid },
+  { pathMatcher: match('PUT', `${ONE}${MARK_NOT_PAID_PATH}$`), handler: markNotPaid },
   { pathMatcher: match('PUT', `${ONE}${MEMBER_PATH}$`), handler: putAmount },
   { pathMatcher: match('DELETE', `${ONE}${MEMBER_PATH}(?:\\?|$)`), handler: deleteAmount },
   { pathMatcher: match('GET', `${ONE}\\/?(?:\\?|$)`), handler: getVoluntary },

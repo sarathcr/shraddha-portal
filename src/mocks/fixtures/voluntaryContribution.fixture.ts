@@ -16,6 +16,7 @@ import {
   findMonthRecord,
   getMockToday,
   resetMockMonthlyCollections,
+  seedResolutionCases,
   seededFundGroups,
   setMockToday,
 } from './fundCollection.fixture'
@@ -45,7 +46,7 @@ export const toVoluntaryDto = (record: MockVoluntaryRecord): VoluntaryContributi
     description: record.description,
     createdOn: record.createdOn,
     collectedAmount: record.fundGroups.reduce((sum, group) => sum + group.collectedAmount, 0),
-    status: collectionStatus(members.filter((m) => m.status === 'paid').length, members.length),
+    status: collectionStatus(members.filter((m) => m.status !== 'pending').length, members.length),
   }
 }
 
@@ -117,6 +118,7 @@ const seed = (
       }),
     ),
   }
+  if (id === 'vc-1') seedResolutionCases(record.fundGroups[0]!)
   appendVoluntaryHistory(
     id,
     'Created',

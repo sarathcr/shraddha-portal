@@ -2,6 +2,7 @@
 import { MODULE_IDS } from '@/core/permissions/moduleIds'
 import type { Committee } from '@/modules/committee/types/committee.types'
 import {
+  AppAlert,
   AppButton,
   AppConfirmPopup,
   AppDialog,
@@ -19,6 +20,7 @@ import CommitteeForm from '../components/CommitteeForm.vue'
 import CommitteeAccordionItem from '../components/CommitteeAccordionItem.vue'
 import { filterCommittees } from '../utils/committeeList'
 import { useCommittee } from '../composables/useCommitte'
+import { useCommitteeEligibility } from '../composables/useCommitteeEligibility'
 import { useRouter } from 'vue-router'
 import { useHistory } from '@/shared/composables/useHistory'
 import type { HistorySubject } from '@/shared/types/history.types'
@@ -30,6 +32,7 @@ const MODULE_ID = MODULE_IDS.Committee
 
 const { canCreate, canUpdate, canDelete, canRead } = useModulePermissions(MODULE_ID)
 const canViewHistory = computed(() => canCreate.value || canUpdate.value || canDelete.value)
+const { isEligible, eligibilityMessages } = useCommitteeEligibility(canCreate)
 
 const { isLoading, committee, fetchInitialData, loadCommittees, handleDelete } = useCommittee()
 
@@ -205,8 +208,19 @@ onMounted(async () => {
             v-if="canCreate"
             label="New Committee"
             icon="pi pi-plus"
+            :disabled="!isEligible"
             @click="openCreateDialog"
           />
+          <template v-if="canCreate">
+            <AppAlert
+              v-for="message in eligibilityMessages"
+              :key="message"
+              tone="info"
+              :message="message"
+              class="w-full"
+              data-testid="committee-eligibility-note"
+            />
+          </template>
         </header>
         <div v-if="isLoading" class="p-4 space-y-3" role="status" aria-live="polite">
           <span class="sr-only">Loading committees…</span>

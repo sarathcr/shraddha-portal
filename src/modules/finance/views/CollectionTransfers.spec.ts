@@ -151,7 +151,7 @@ describe('Transfer to Treasurer on the details pages', () => {
     await expand(wrapper, 'fg-1')
     expect(wrapper.get('[data-testid="transfer-fg-1"]').attributes()).toHaveProperty('disabled')
     expect(accordion(wrapper, 'fg-1').get('[data-testid="transfer-hint"]').text()).toBe(
-      'Available when every member has paid or is marked as paid.',
+      'Available when every member is paid, marked as paid, or marked as not paid.',
     )
   })
 

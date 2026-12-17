@@ -331,7 +331,7 @@ describe('FundCollectionView', () => {
       'Temple Renovation',
       'Temple Renovation drive for the committee year.',
       'Sep 12, 2026',
-      '₹5,000',
+      '₹3,000',
       'Completed',
     ])
     expect(rows(wrapper).map((r) => r.find('.cell-status').text())).toEqual([

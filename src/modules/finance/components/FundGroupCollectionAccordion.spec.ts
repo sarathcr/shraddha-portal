@@ -161,18 +161,31 @@ describe('FundGroupCollectionAccordion', () => {
     expect(actions(wrapper)).toEqual([
       'add-fg-1-u1',
       'mark-paid-fg-1-u1',
+      'mark-not-paid-fg-1-u1',
       'edit-fg-1-u3',
       'delete-fg-1-u3',
       'edit-fg-1-u4',
       'delete-fg-1-u4',
     ])
-    for (const id of ['add-fg-1-u1', 'mark-paid-fg-1-u1', 'edit-fg-1-u3', 'delete-fg-1-u4'])
+    for (const id of [
+      'add-fg-1-u1',
+      'mark-paid-fg-1-u1',
+      'mark-not-paid-fg-1-u1',
+      'edit-fg-1-u3',
+      'delete-fg-1-u4',
+    ])
       await wrapper.get(`[data-testid="${id}"]`).trigger('click')
     await expand(wrapper, 1)
-    expect(actions(wrapper)).toEqual(['edit-fg-2-u2', 'delete-fg-2-u2', 'remove-mark-fg-2-u5'])
+    expect(actions(wrapper)).toEqual([
+      'edit-fg-2-u2',
+      'delete-fg-2-u2',
+      'remove-mark-fg-2-u5',
+      'remove-mark-fg-2-u8',
+    ])
     await wrapper.get('[data-testid="remove-mark-fg-2-u5"]').trigger('click')
     expect(wrapper.emitted('add')![0]).toEqual([OPEN, OPEN.members[0]])
     expect(wrapper.emitted('mark-paid')![0]).toEqual([OPEN, OPEN.members[0]])
+    expect(wrapper.emitted('mark-not-paid')![0]).toEqual([OPEN, OPEN.members[0]])
     expect(wrapper.emitted('edit')![0]).toEqual([OPEN, OPEN.members[1]])
     expect(wrapper.emitted('delete')![0]).toEqual([OPEN, OPEN.members[2]])
     expect(wrapper.emitted('remove-mark')![0]).toEqual([READY, READY.members[1]])
@@ -188,6 +201,19 @@ describe('FundGroupCollectionAccordion', () => {
     expect(marked.findAll('td').map((td) => td.text())).toContain('—')
     expect(marked.get('[data-testid="mark-note-u5"]').attributes('aria-label')).toBe(
       'Marked as paid: Member on long-term medical leave; waived by committee.. Marked by Arun Kumar on Oct 28, 2026',
+    )
+  })
+
+  it('shows Not Paid with a note, no paid amount and a ₹0 due', async () => {
+    const wrapper = mountAccordion()
+    await expand(wrapper, 1)
+    const row = wrapper
+      .findAll('#fund-group-fg-2-panel tbody tr')
+      .find((tr) => tr.text().includes('Dev Anand'))!
+    expect(row.text()).toContain('Not Paid')
+    expect(row.findAll('td').map((td) => td.text())).toEqual(expect.arrayContaining(['₹0', '—']))
+    expect(row.get('[data-testid="mark-note-u8"]').attributes('aria-label')).toBe(
+      'Marked as not paid: Member opted out for this month.. Marked by Arun Kumar on Oct 28, 2026',
     )
   })
 
@@ -214,7 +240,7 @@ describe('FundGroupCollectionAccordion', () => {
     expect(disabled.attributes()).toHaveProperty('disabled')
     expect(disabled.attributes('aria-describedby')).toBe('transfer-hint-fg-1')
     expect(wrapper.get('#transfer-hint-fg-1').text()).toBe(
-      'Available when every member has paid or is marked as paid.',
+      'Available when every member is paid, marked as paid, or marked as not paid.',
     )
     await expand(wrapper, 1)
     const enabled = wrapper.get('[data-testid="transfer-fg-2"]')

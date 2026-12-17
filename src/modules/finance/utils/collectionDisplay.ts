@@ -62,6 +62,7 @@ const MEMBER_STATUS: Record<MemberContributionStatus, StatusBadge> = {
   paid: { label: 'Paid', tone: 'success' },
   // AppBadge has no info tone; brand is the closest
   'marked-paid': { label: 'Marked as paid', tone: 'brand' },
+  'marked-not-paid': { label: 'Not Paid', tone: 'danger' },
   pending: { label: 'Pending', tone: 'warning' },
 }
 
@@ -72,7 +73,7 @@ export const collectionStatusBadge = (status: MonthStatus): StatusBadge =>
   COLLECTION_STATUS[status] ?? UNKNOWN_STATUS
 
 export const memberStatusBadge = (status: MemberContributionStatus): StatusBadge =>
-  MEMBER_STATUS[status]
+  MEMBER_STATUS[status] ?? UNKNOWN_STATUS
 
 const TRANSFER_STATUS: Record<TransferStatus, StatusBadge> = {
   'not-transferred': { label: 'Not transferred', tone: 'neutral' },

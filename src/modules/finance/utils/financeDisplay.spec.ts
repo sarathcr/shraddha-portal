@@ -45,6 +45,8 @@ describe('collection display helpers', () => {
 
   it('maps marked-as-paid and transfer statuses to badges', () => {
     expect(memberStatusBadge('marked-paid')).toEqual({ label: 'Marked as paid', tone: 'brand' })
+    expect(memberStatusBadge('marked-not-paid')).toEqual({ label: 'Not Paid', tone: 'danger' })
+    expect(memberStatusBadge('mystery' as never).label).toBe('Unknown')
     expect(transferStatusBadge('not-transferred')).toEqual({
       label: 'Not transferred',
       tone: 'neutral',

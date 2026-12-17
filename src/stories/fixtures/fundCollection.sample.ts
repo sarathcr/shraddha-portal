@@ -30,6 +30,18 @@ const marked = (memberId: string, memberName: string, comment: string): MemberCo
   markedPaidOn: '2026-10-28T09:00:00Z',
 })
 
+const markedNotPaid = (
+  memberId: string,
+  memberName: string,
+  comment: string,
+): MemberContributionDto => ({
+  ...member(memberId, memberName, null, null, 0),
+  status: 'marked-not-paid',
+  markedPaidComment: comment,
+  markedPaidBy: 'Arun Kumar',
+  markedPaidOn: '2026-10-28T09:00:00Z',
+})
+
 export const transferSample: TreasurerTransferDto = {
   id: 't-1',
   amount: 1000,
@@ -73,8 +85,8 @@ export const fundGroupCollectionsSample: FundGroupCollectionDto[] = [
     coordinatorName: 'Nisha Sharma',
     expectedAmount: 1000,
     collectedAmount: 500,
-    paidCount: 2,
-    memberCount: 2,
+    paidCount: 3,
+    memberCount: 3,
     transferStatus: 'not-transferred',
     canTransfer: true,
     status: 'completed',
@@ -82,6 +94,7 @@ export const fundGroupCollectionsSample: FundGroupCollectionDto[] = [
     members: [
       member('u2', 'Nisha Sharma', 500, '2026-10-29'),
       marked('u5', 'Ravi Kumar', 'Member on long-term medical leave; waived by committee.'),
+      markedNotPaid('u8', 'Dev Anand', 'Member opted out for this month.'),
     ],
   },
   {

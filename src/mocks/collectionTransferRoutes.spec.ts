@@ -6,6 +6,7 @@ import {
   MOCK_INACTIVE_COMMITTEE_ID as INACTIVE,
   TRANSFERRED_MESSAGE,
   findMonthRecord,
+  mockMonthlyCollections,
 } from './fixtures/fundCollection.fixture'
 import {
   findVoluntaryRecord,
@@ -382,6 +383,84 @@ describe('mark as paid mock routes', () => {
   })
 })
 
+describe('mark as not paid mock routes', () => {
+  const pending = memberUrl('2026-09', 'fg-1', 'u1')
+  const put = (comment: string, url = pending) =>
+    call(`${url}/mark-not-paid`, 'PUT', { committeeId: ACTIVE, comment })
+
+  it('marks a Pending member not paid: resolved, collects nothing, group can transfer', () => {
+    const before = group('2026-09', 'fg-1').collectedAmount
+    expect(put('  Opted out  ')).toMatchObject({
+      status: 200,
+      data: {
+        status: 'marked-not-paid',
+        markedPaidComment: 'Opted out',
+        paidAmount: null,
+        dueAmount: 0,
+      },
+    })
+    expect(group('2026-09', 'fg-1')).toMatchObject({
+      collectedAmount: before,
+      paidCount: 3,
+      status: 'completed',
+      canTransfer: true,
+    })
+    expect(put('Again').status).toBe(409)
+  })
+
+  it('validates the comment, and DELETE returns the member to pending', () => {
+    expect(put(' ').data.errors).toEqual({ comment: ['Comment is required.'] })
+    expect(put('x'.repeat(501)).status).toBe(400)
+    put('Opted out')
+    expect(call(`${pending}?committeeId=${ACTIVE}`, 'DELETE').status).toBe(204)
+    expect(group('2026-09', 'fg-1').members[0]).toMatchObject({
+      status: 'pending',
+      markedPaidComment: null,
+      dueAmount: 500,
+    })
+  })
+
+  it('returns 404 for an unknown member, and 409 for a locked group or Inactive committee', () => {
+    expect(put('x', memberUrl('2026-09', 'fg-1', 'nope')).status).toBe(404)
+    expect(put('x', memberUrl('2026-08', 'fg-1', 'u1')).status).toBe(409)
+    const inactive = '/monthly/2026-03/fund-groups/fg-1/members/u1/mark-not-paid'
+    expect(call(inactive, 'PUT', { committeeId: INACTIVE, comment: 'x' }).status).toBe(409)
+  })
+
+  it('marks voluntary members with history', () => {
+    const url = '/voluntary/vc-2/fund-groups/fg-1/members/u1/mark-not-paid'
+    expect(call(url, 'PUT', { comment: 'Opted out' }).status).toBe(200)
+    expect(mockVoluntaryHistory['vc-2']!.at(-1)!.description).toBe(
+      'Marked as not paid amount for member u1',
+    )
+    const inactive = '/voluntary/vc-4/fund-groups/fg-1/members/u1/mark-not-paid'
+    expect(call(inactive, 'PUT', { comment: 'x' }).status).toBe(409)
+  })
+
+  it('shows the remaining balance for a part payment, and accepts a 0 amount', () => {
+    const url = memberUrl('2026-09', 'fg-1', 'u1')
+    call(url, 'PUT', { committeeId: ACTIVE, amount: 300, paidOn: '2026-09-10' })
+    expect(group('2026-09', 'fg-1').members[0]).toMatchObject({ paidAmount: 300, dueAmount: 200 })
+    call(url, 'PUT', { committeeId: ACTIVE, amount: 0, paidOn: '2026-09-10' })
+    expect(group('2026-09', 'fg-1').members[0]).toMatchObject({ status: 'paid', paidAmount: 0 })
+  })
+})
+
+describe('mock fixtures for resolution cases', () => {
+  it('seeds a not paid member, a part payment and a zero amount', () => {
+    const months = mockMonthlyCollections.filter((record) => record.committeeId === ACTIVE)
+    const members = months.flatMap((record) => record.fundGroups[0]!.members)
+    expect(members.find((m) => m.status === 'marked-not-paid')).toMatchObject({
+      paidAmount: null,
+      dueAmount: 0,
+    })
+    expect(members.find((m) => m.paidAmount === 300)).toMatchObject({ dueAmount: 200 })
+    const voluntary = findVoluntaryRecord('vc-1')!.fundGroups[0]!.members
+    expect(voluntary.map((m) => m.status)).toEqual(['paid', 'marked-not-paid', 'paid'])
+    expect(voluntary[2]).toMatchObject({ paidAmount: 0 })
+  })
+})
+
 describe('collection settings mock routes', () => {
   const SETTINGS = '/settings'
 
@@ -453,7 +532,7 @@ describe('committee summary mock route', () => {
         voluntaryCount: voluntary.length,
         totalCollected: monthlyCollected + voluntaryCollected,
         // Seeded: Annual Fund in August (₹1,500) and on Temple Renovation (₹3,000)
-        totalTransferred: 4500,
+        totalTransferred: 2500,
       },
     })
     expect(call('/summary').status).toBe(400)

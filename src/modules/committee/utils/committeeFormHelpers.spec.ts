@@ -5,6 +5,7 @@ import {
   formatRoleName,
   getMandatoryRoleIds,
   withMandatoryRoles,
+  getMissingRequiredRoleNames,
 } from './committeeFormHelpers'
 
 describe('formatRoleName', () => {
@@ -72,5 +73,21 @@ describe('filterAllowedCommitteeUsers', () => {
       user('d', { roles: [{ role: 'Employee', roleId: 'r' }] }),
     ])
     expect(result).toEqual([{ label: 'User d', value: 'd' }])
+  })
+})
+
+describe('getMissingRequiredRoleNames', () => {
+  const roles = (...names: string[]) => names.map((label) => ({ label }))
+
+  it.each([
+    [['President', 'Secretary', 'Treasurer', 'Executive Committee Member'], []],
+    [['President', 'Secretary', 'ExecutiveCommitteeMember'], ['Treasurer']],
+    [
+      ['treasurer', 'PRESIDENT'],
+      ['Secretary', 'Executive Committee Member'],
+    ],
+    [[], ['President', 'Secretary', 'Treasurer', 'Executive Committee Member']],
+  ])('for %j returns %j', (existing, missing) => {
+    expect(getMissingRequiredRoleNames(roles(...existing))).toEqual(missing)
   })
 })

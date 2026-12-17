@@ -153,6 +153,14 @@ describe('inactive committee event actions', () => {
     expect(createButton.attributes('disabled')).toBeUndefined()
   })
 
+  it('hides the inactive committee notice when the user cannot create events', () => {
+    canCreate.value = false
+    const wrapper = mountView()
+
+    expect(wrapper.find('[data-testid="create-event-btn"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="inactive-committee-note"]').exists()).toBe(false)
+  })
+
   it('shows an active committee disclaimer and disables Create Event when no committees exist', async () => {
     committees.value = []
     selectedCommittee.value = null

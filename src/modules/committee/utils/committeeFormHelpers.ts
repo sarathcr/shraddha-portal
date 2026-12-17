@@ -39,6 +39,14 @@ export function getMandatoryRoleIds(roles: { label: string; value: string }[]): 
   ).filter((id): id is string => !!id)
 }
 
+/** Names of the roles needed to create a committee that do not exist, in display order */
+export function getMissingRequiredRoleNames(roles: { label: string }[]): string[] {
+  const existing = new Set(roles.map((r) => normalizeRoleName(r.label)))
+  return [...MANDATORY_CORE_ROLES, CommitteeRoles.ExecutiveMember].filter(
+    (name) => !existing.has(normalizeRoleName(name)),
+  )
+}
+
 /** Puts any missing mandatory role first; returns the same array when nothing is missing */
 export function withMandatoryRoles(selected: string[], mandatory: string[]): string[] {
   if (mandatory.every((id) => selected.includes(id))) return selected

@@ -90,10 +90,24 @@ export const monthsInCommitteePeriod = (
 export const collectionStatus = (paid: number, total: number): CollectionStatus =>
   paid === 0 ? 'not-collected' : paid === total ? 'completed' : 'in-progress'
 
-/** Paid when an amount is recorded, marked-paid when waived with a comment, else pending */
+/**
+ * Paid when an amount is recorded (even 0), else the mark (paid or not paid, kept from the
+ * member's current status) when a comment is set, else pending
+ */
 const memberStatus = (member: MemberContributionDto): MemberContributionStatus => {
   if (member.paidAmount !== null) return 'paid'
-  return member.markedPaidComment ? 'marked-paid' : 'pending'
+  if (!member.markedPaidComment) return 'pending'
+  return member.status === 'marked-not-paid' ? 'marked-not-paid' : 'marked-paid'
+}
+
+/** The amount a monthly member owes before any payment; `dueAmount` is the remaining balance */
+const baseDue = new WeakMap<MemberContributionDto, number | null>()
+const remainingDue = (member: MemberContributionDto): number | null => {
+  if (!baseDue.has(member)) baseDue.set(member, member.dueAmount)
+  const base = baseDue.get(member) ?? null
+  if (base === null) return null
+  if (member.status === 'marked-paid' || member.status === 'marked-not-paid') return 0
+  return Math.max(base - (member.paidAmount ?? 0), 0)
 }
 
 const TRANSFER_STATE = {
@@ -110,9 +124,10 @@ export const hasOpenTransfer = (group: FundGroupCollectionDto): boolean =>
 export const refreshGroup = (group: FundGroupCollectionDto): FundGroupCollectionDto => {
   group.members.forEach((member) => {
     member.status = memberStatus(member)
+    member.dueAmount = remainingDue(member)
   })
   const settled = group.members.filter((member) => member.status !== 'pending')
-  const dues = group.members.map((member) => member.dueAmount)
+  const dues = group.members.map((member) => baseDue.get(member) ?? member.dueAmount)
   const collected = group.members.reduce((sum, member) => sum + (member.paidAmount ?? 0), 0)
   const fullyPaid = settled.length === group.members.length
   return Object.assign(group, {
@@ -126,6 +141,25 @@ export const refreshGroup = (group: FundGroupCollectionDto): FundGroupCollection
     canTransfer: !hasOpenTransfer(group) && fullyPaid && collected > 0,
     status: collectionStatus(settled.length, group.members.length),
   })
+}
+
+/**
+ * Seeds the not-paid, partial-payment and zero-amount cases on a group's members after the
+ * first: Not Paid, then a part payment of 300 (monthly, so Due shows the balance) or a `0` amount (voluntary)
+ */
+export const seedResolutionCases = (group: FundGroupCollectionDto): void => {
+  const [, notPaid, third] = group.members
+  if (notPaid)
+    Object.assign(notPaid, {
+      status: 'marked-not-paid',
+      paidAmount: null,
+      paidOn: null,
+      markedPaidComment: 'Member opted out for this month.',
+      markedPaidBy: 'Arun Kumar',
+      markedPaidOn: '2026-10-28T09:00:00Z',
+    })
+  if (third) third.paidAmount = third.dueAmount === null ? 0 : 300
+  refreshGroup(group)
 }
 
 export interface CollectionSeed {
@@ -154,17 +188,19 @@ export const buildFundGroupCollection = (
     canTransfer: false,
     status: 'not-collected',
     transfer: null,
-    members: group.selectedUsers.map((userId, index): MemberContributionDto => ({
-      memberId: userId,
-      memberName: findMockUser(userId)?.name ?? userId,
-      dueAmount: seed.due,
-      paidAmount: index < seed.unpaid ? null : seed.paid,
-      paidOn: index < seed.unpaid ? null : seed.paidOn,
-      status: 'pending',
-      markedPaidComment: null,
-      markedPaidBy: null,
-      markedPaidOn: null,
-    })),
+    members: group.selectedUsers.map(
+      (userId, index): MemberContributionDto => ({
+        memberId: userId,
+        memberName: findMockUser(userId)?.name ?? userId,
+        dueAmount: seed.due,
+        paidAmount: index < seed.unpaid ? null : seed.paid,
+        paidOn: index < seed.unpaid ? null : seed.paidOn,
+        status: 'pending',
+        markedPaidComment: null,
+        markedPaidBy: null,
+        markedPaidOn: null,
+      }),
+    ),
   })
 
 // ── Monthly contributions ──────────────────────────────────────────────────────
@@ -209,7 +245,9 @@ const seedMonths = (today: Date): MockMonthRecord[] =>
       if (committee.isActive && index <= 1)
         return [generatedMonth(committee.id, month, Infinity, mockFundGroups)]
       const unpaid = committee.isActive ? (index === 2 ? 1 : 0) : index === 1 ? 1 : 0
-      return [generatedMonth(committee.id, month, unpaid)]
+      const record = generatedMonth(committee.id, month, unpaid)
+      if (committee.isActive && index === 4) seedResolutionCases(record.fundGroups[0]!)
+      return [record]
     }),
   )
 

@@ -8,9 +8,11 @@ import {
   monthsInCommitteePeriod,
 } from './fixtures/fundCollection.fixture'
 import {
+  MARK_NOT_PAID_PATH,
   MARK_PAID_PATH,
   MEMBER_PATH,
   deleteMemberAmount,
+  markMemberNotPaid,
   markMemberPaid,
   setMemberAmount,
 } from './memberAmounts'
@@ -22,7 +24,7 @@ import { readTransferForm, recordTransfer, TRANSFER_PATH } from './treasurerTran
 import { withRequestAccess } from './fundTransferApprovals'
 import type {
   FundCollectionCommitteeDto,
-  MarkPaidPayload,
+  MarkMemberPayload,
   MemberAmountPayload,
   MonthlyContributionDetailDto,
 } from '@/modules/finance/types/fundCollection.types'
@@ -82,9 +84,15 @@ const putMonthAmount: MockRoute['handler'] = (url, _method, body) => {
 }
 
 const markMonthPaid: MockRoute['handler'] = (url, _method, body) => {
-  const payload = parseJsonBody<MarkPaidPayload>(body)
+  const payload = parseJsonBody<MarkMemberPayload>(body)
   const target = writableMonth(payload.committeeId, url, 5)
   return 'error' in target ? target.error : markMemberPaid(target.groups, url, payload)
+}
+
+const markMonthNotPaid: MockRoute['handler'] = (url, _method, body) => {
+  const payload = parseJsonBody<MarkMemberPayload>(body)
+  const target = writableMonth(payload.committeeId, url, 5)
+  return 'error' in target ? target.error : markMemberNotPaid(target.groups, url, payload)
 }
 
 const deleteMonthAmount: MockRoute['handler'] = (url) => {
@@ -108,6 +116,10 @@ export const fundCollectionRoutes: MockRoute[] = [
     handler: postMonthTransfer,
   },
   { pathMatcher: match('PUT', `${MONTHLY}\\/[^/?]+${MARK_PAID_PATH}$`), handler: markMonthPaid },
+  {
+    pathMatcher: match('PUT', `${MONTHLY}\\/[^/?]+${MARK_NOT_PAID_PATH}$`),
+    handler: markMonthNotPaid,
+  },
   { pathMatcher: match('PUT', `${MONTHLY}\\/[^/?]+${MEMBER_PATH}$`), handler: putMonthAmount },
   {
     pathMatcher: match('DELETE', `${MONTHLY}\\/[^/?]+${MEMBER_PATH}(?:\\?|$)`),

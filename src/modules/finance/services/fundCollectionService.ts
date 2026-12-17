@@ -4,7 +4,7 @@ import type {
   CollectionSettingsDto,
   CollectionSettingsPayload,
   CommitteeCollectionSummaryDto,
-  MarkPaidPayload,
+  MarkMemberPayload,
   MemberAmountPayload,
   MemberContributionDto,
   MonthlyContributionDetailDto,
@@ -102,10 +102,22 @@ export const fundCollectionService = {
   /** Waives a Pending member with a comment */
   async markMemberPaid(
     target: MemberAmountTarget,
-    payload: MarkPaidPayload,
+    payload: MarkMemberPayload,
   ): Promise<MemberContributionDto> {
     const response = await financeApi.put<MemberContributionDto>(
       `${memberPath(target)}/mark-paid`,
+      payload,
+    )
+    return response.data
+  },
+
+  /** Records a Pending member as not paying, with a comment; collects nothing */
+  async markMemberNotPaid(
+    target: MemberAmountTarget,
+    payload: MarkMemberPayload,
+  ): Promise<MemberContributionDto> {
+    const response = await financeApi.put<MemberContributionDto>(
+      `${memberPath(target)}/mark-not-paid`,
       payload,
     )
     return response.data

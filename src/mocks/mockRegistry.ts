@@ -45,6 +45,7 @@ import {
   takeMockPermissionsChanged,
 } from './livePermissionRefreshRoutes'
 import { requestTypeRoutes } from './requestTypeRoutes'
+import { committeeEligibilityRoutes } from './committeeEligibilityRoutes'
 import {
   createRequest,
   deleteRequest,
@@ -109,6 +110,8 @@ function extractQueryParam(url: string, param: string): string | undefined {
 const eventTypesStore = mockEventTypesFixture.map((item) => ({ ...item }))
 
 export const mockRoutes: MockRoute[] = [
+  // Role list and opt-in scenarios; must precede the default user list route
+  ...committeeEligibilityRoutes,
   {
     pathMatcher: (url, method) =>
       method?.toUpperCase() === 'POST' &&

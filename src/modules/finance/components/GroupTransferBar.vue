@@ -33,7 +33,7 @@ const hint = computed(() => {
   const fullyPaid = props.group.paidCount === props.group.memberCount
   return fullyPaid && props.group.collectedAmount <= 0
     ? 'Nothing to transfer.'
-    : 'Available when every member has paid or is marked as paid.'
+    : 'Available when every member is paid, marked as paid, or marked as not paid.'
 })
 </script>
 

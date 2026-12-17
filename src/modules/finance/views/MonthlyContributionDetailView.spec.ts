@@ -314,6 +314,45 @@ describe('MonthlyContributionDetailView', () => {
     expect(status(wrapper, 'fg-1', 'u1')).toBe('Pending')
   })
 
+  it('marks a Pending member as not paid with a comment, and removes the mark', async () => {
+    const mark = vi.spyOn(fundCollectionService, 'markMemberNotPaid')
+    const { wrapper } = await mountFinance(url('2026-09'))
+    await expand(wrapper, 'fg-1')
+    await wrapper.find('[data-testid="mark-not-paid-fg-1-u1"]').trigger('click')
+    const dialog = wrapper.findComponent(MarkPaidDialog)
+    expect(dialog.props()).toMatchObject({ memberName: 'Aarav Mehta', variant: 'not-paid' })
+    dialog.vm.$emit('save', 'Member opted out for this month.')
+    await settle()
+    expect(mark).toHaveBeenCalledWith(
+      { kind: 'monthly', key: '2026-09', fundGroupId: 'fg-1', memberId: 'u1' },
+      { committeeId: ACTIVE, comment: 'Member opted out for this month.' },
+    )
+    expect(toastAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ detail: 'Marked as not paid.' }),
+    )
+    expect(status(wrapper, 'fg-1', 'u1')).toContain('Not Paid')
+    expect(wrapper.find('[data-testid="month-status"]').text()).toBe('Completed')
+
+    await wrapper.find('[data-testid="remove-mark-fg-1-u1"]').trigger('click')
+    wrapper.findComponent({ name: 'ConfirmDialog' }).vm.$emit('confirm')
+    await settle()
+    expect(status(wrapper, 'fg-1', 'u1')).toBe('Pending')
+  })
+
+  it('reports a Mark as Not Paid failure by name', async () => {
+    vi.spyOn(fundCollectionService, 'markMemberNotPaid').mockRejectedValueOnce(
+      Object.assign(new Error('boom'), { response: { status: 500, data: {} } }),
+    )
+    const { wrapper } = await mountFinance(url('2026-09'))
+    await expand(wrapper, 'fg-1')
+    await wrapper.find('[data-testid="mark-not-paid-fg-1-u1"]').trigger('click')
+    wrapper.findComponent(MarkPaidDialog).vm.$emit('save', 'Opted out')
+    await settle()
+    expect(toastAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', summary: 'Mark as Not Paid failed' }),
+    )
+  })
+
   it('keeps the Mark as Paid dialog open with an API comment error', async () => {
     vi.spyOn(fundCollectionService, 'markMemberPaid').mockImplementationOnce((target, payload) =>
       fundCollectionService.markMemberPaid(target, { ...payload, comment: ' ' }),

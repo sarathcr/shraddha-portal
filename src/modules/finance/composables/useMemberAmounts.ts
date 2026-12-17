@@ -3,6 +3,7 @@ import { useAppToast } from '@/shared/composables/useAppToast'
 import { fundCollectionService } from '../services/fundCollectionService'
 import { getApiErrorMessage, getApiErrorStatus, getApiFieldErrors } from '../services/apiError'
 import type { MemberAmountValues } from '../components/MemberAmountDialog.vue'
+import type { MarkVariant } from '../components/MarkPaidDialog.vue'
 import type {
   CollectionKind,
   FundGroupCollectionDto,
@@ -77,14 +78,20 @@ function useAmountRunner(deps: RunnerDeps) {
   }
 }
 
-/** Mark as Paid dialog: a required comment, its own errors, and the shared runner rules */
+/** Mark as Paid / Mark as Not Paid dialog: a required comment, its own errors, and the shared runner rules */
 function useMarkPaid(deps: MemberAmountDeps) {
   const markTarget = ref<AmountTarget | null>(null)
+  const markVariant = ref<MarkVariant>('paid')
   const markError = ref('')
   const markSaving = ref(false)
 
-  const openMark = (group: FundGroupCollectionDto, member: MemberContributionDto): void => {
+  const openMark = (
+    variant: MarkVariant,
+    group: FundGroupCollectionDto,
+    member: MemberContributionDto,
+  ): void => {
     markError.value = ''
+    markVariant.value = variant
     markTarget.value = { group, member }
   }
   const closeMark = (): void => {
@@ -103,14 +110,18 @@ function useMarkPaid(deps: MemberAmountDeps) {
     if (!markTarget.value || !deps.committeeId.value) return
     const path = amountPath(deps, markTarget.value)
     const payload = { committeeId: deps.committeeId.value, comment }
+    const notPaid = markVariant.value === 'not-paid'
     await run(
-      () => fundCollectionService.markMemberPaid(path, payload),
-      'Marked as paid.',
-      'Mark as Paid failed',
+      () =>
+        notPaid
+          ? fundCollectionService.markMemberNotPaid(path, payload)
+          : fundCollectionService.markMemberPaid(path, payload),
+      notPaid ? 'Marked as not paid.' : 'Marked as paid.',
+      notPaid ? 'Mark as Not Paid failed' : 'Mark as Paid failed',
     )
   }
 
-  return { markTarget, markError, markSaving, openMark, closeMark, confirmMark }
+  return { markTarget, markVariant, markError, markSaving, openMark, closeMark, confirmMark }
 }
 
 const amountPath = (deps: MemberAmountDeps, { group, member }: AmountTarget) => ({

@@ -57,6 +57,24 @@ describe('fundCollectionService', () => {
     )
   })
 
+  it('puts mark-not-paid for months and voluntary contributions', async () => {
+    const payload = { committeeId: 'c-1', comment: 'Opted out' }
+    const month = { kind: 'monthly' as const, key: '2026-03', fundGroupId: 'fg-1', memberId: 'u1' }
+    await fundCollectionService.markMemberNotPaid(month, payload)
+    await fundCollectionService.markMemberNotPaid(
+      { ...month, kind: 'voluntary', key: 'vc-1' },
+      payload,
+    )
+    expect(financeApi.put).toHaveBeenCalledWith(
+      '/monthly/2026-03/fund-groups/fg-1/members/u1/mark-not-paid',
+      payload,
+    )
+    expect(financeApi.put).toHaveBeenCalledWith(
+      '/voluntary/vc-1/fund-groups/fg-1/members/u1/mark-not-paid',
+      payload,
+    )
+  })
+
   it('posts a transfer as multipart form data', async () => {
     const screenshot = new File(['x'], 'upi receipt.png', { type: 'image/png' })
     const target = { kind: 'voluntary' as const, key: 'vc 1', fundGroupId: 'fg-1' }

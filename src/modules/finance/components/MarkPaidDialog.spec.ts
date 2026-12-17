@@ -28,6 +28,13 @@ const mountDialog = (props: Record<string, unknown> = {}) =>
   })
 
 describe('MarkPaidDialog', () => {
+  it('titles the Not Paid variant and notes that the member counts as not paid', () => {
+    const wrapper = mountDialog({ variant: 'not-paid' })
+    expect(wrapper.get('[data-header]').attributes('data-header')).toBe('Mark as Not Paid')
+    expect(wrapper.get('.save').text()).toBe('Mark as Not Paid')
+    expect(wrapper.text()).toContain("Collected doesn't change; the member counts as not paid.")
+  })
+
   it('names the member and requires a comment', async () => {
     const wrapper = mountDialog()
     expect(wrapper.get('[data-header]').attributes('data-header')).toBe('Mark as Paid')

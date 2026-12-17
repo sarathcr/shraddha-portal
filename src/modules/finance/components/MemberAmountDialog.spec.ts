@@ -67,9 +67,9 @@ describe('MemberAmountDialog', () => {
   })
 
   it.each([
-    ['', 'Enter an amount greater than 0.'],
-    ['0', 'Enter an amount greater than 0.'],
-    ['-5', 'Enter an amount greater than 0.'],
+    ['', 'Enter a valid amount of 0 or more.'],
+    ['-5', 'Enter a valid amount of 0 or more.'],
+    ['abc', 'Enter a valid amount of 0 or more.'],
     ['10.123', 'Use at most 2 decimals.'],
   ])('rejects amount %j', async (value, message) => {
     const wrapper = mountDialog()
@@ -106,12 +106,17 @@ describe('MemberAmountDialog', () => {
     const wrapper = mountDialog({ defaultAmount: 500 })
     const input = wrapper.get<HTMLInputElement>('.amount')
     expect(input.element.value).toBe('500.00')
-    await input.setValue('0')
-    await wrapper.get('.save').trigger('click')
-    expect(wrapper.emitted('save')).toBeUndefined()
     await input.setValue('480')
     await wrapper.get('.save').trigger('click')
     expect(wrapper.emitted('save')![0]![0]).toMatchObject({ amount: 480 })
+  })
+
+  it('saves an amount of 0', async () => {
+    const wrapper = mountDialog()
+    await wrapper.get('.amount').setValue('0')
+    await wrapper.get('.save').trigger('click')
+    expect(wrapper.text()).not.toContain('Enter a valid amount')
+    expect(wrapper.emitted('save')![0]![0]).toMatchObject({ amount: 0 })
   })
 
   it('leaves Amount empty without a default', () => {
