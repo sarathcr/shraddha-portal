@@ -17,7 +17,8 @@ const serve = (name: 'all-met' | 'missing-role' | 'too-few-members' | 'both'): v
   vi.mocked(fetchUsers).mockResolvedValue(ok(committeeEligibilityScenarios[name].users))
 }
 const run = (canCreate = ref(true)) => effectScope().run(() => useCommitteeEligibility(canCreate))!
-const MISSING = 'Committee cannot be created. Missing role(s): Treasurer.'
+const MISSING = 'Committee cannot be created since the Treasurer role is missing.'
+const BOTH = `${MISSING} At least 4 eligible members are also required.`
 
 describe('useCommitteeEligibility', () => {
   beforeEach(() => {
@@ -26,25 +27,56 @@ describe('useCommitteeEligibility', () => {
     serve('all-met')
   })
 
-  it('is not eligible and silent while a lookup is pending', async () => {
-    vi.mocked(fetchUsers).mockReturnValue(new Promise(() => {}))
-    const { isEligible, eligibilityMessages } = run()
+  it('does not count the Super Admin towards the four members', async () => {
+    const { users } = committeeEligibilityScenarios['too-few-members']
+    vi.mocked(fetchUsers).mockResolvedValue(
+      ok([...users, { id: '1', name: 'Super Admin', roles: [] }]),
+    )
+    const { isEligible, eligibilityMessage } = run()
     await flushPromises()
     expect(isEligible.value).toBe(false)
-    expect(eligibilityMessages.value).toEqual([])
+    expect(eligibilityMessage.value).toBe(TOO_FEW_MEMBERS_MESSAGE)
+  })
+
+  it('is not eligible and silent while a lookup is pending', async () => {
+    vi.mocked(fetchUsers).mockReturnValue(new Promise(() => {}))
+    const { isEligible, eligibilityMessage } = run()
+    await flushPromises()
+    expect(isEligible.value).toBe(false)
+    expect(eligibilityMessage.value).toBe('')
   })
 
   it.each([
-    ['all-met', []],
-    ['missing-role', [MISSING]],
-    ['too-few-members', [TOO_FEW_MEMBERS_MESSAGE]],
-    ['both', [MISSING, TOO_FEW_MEMBERS_MESSAGE]],
-  ] as const)('evaluates %s', async (name, messages) => {
+    ['all-met', ''],
+    ['missing-role', MISSING],
+    ['too-few-members', TOO_FEW_MEMBERS_MESSAGE],
+    ['both', BOTH],
+  ] as const)('evaluates %s', async (name, message) => {
     serve(name)
-    const { isEligible, eligibilityMessages } = run()
+    const { isEligible, eligibilityMessage } = run()
     await flushPromises()
-    expect(eligibilityMessages.value).toEqual(messages)
-    expect(isEligible.value).toBe(messages.length === 0)
+    expect(eligibilityMessage.value).toBe(message)
+    expect(isEligible.value).toBe(message === '')
+  })
+
+  it.each([
+    [['President', 'Secretary', 'Treasurer'], ''],
+    [['President', 'Secretary'], MISSING],
+    [
+      ['President'],
+      'Committee cannot be created since the Secretary and Treasurer roles are missing.',
+    ],
+    [
+      [],
+      'Committee cannot be created since the President, Secretary and Treasurer roles are missing.',
+    ],
+  ])('does not check the executive role when only %j exist', async (names, message) => {
+    const roles = names.map((roleName) => ({ id: roleName, roleName }))
+    vi.mocked(fetchRoles).mockResolvedValue(ok(roles))
+    const { isEligible, eligibilityMessage } = run()
+    await flushPromises()
+    expect(eligibilityMessage.value).toBe(message)
+    expect(isEligible.value).toBe(message === '')
   })
 
   it.each([
@@ -60,9 +92,9 @@ describe('useCommitteeEligibility', () => {
     ],
   ])('shows only the verification message on %s', async (_case, fail) => {
     fail()
-    const { isEligible, eligibilityMessages } = run()
+    const { isEligible, eligibilityMessage } = run()
     await flushPromises()
-    expect(eligibilityMessages.value).toEqual([VERIFY_FAILED_MESSAGE])
+    expect(eligibilityMessage.value).toBe(VERIFY_FAILED_MESSAGE)
     expect(isEligible.value).toBe(false)
   })
 

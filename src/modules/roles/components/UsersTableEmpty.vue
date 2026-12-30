@@ -12,5 +12,5 @@ defineProps<{
     {{ loadError }}
   </div>
   <NoData v-else-if="searching" variant="no-results" title="No users match your search" />
-  <NoData v-else icon="pi pi-users" title="No users yet" />
+  <NoData v-else />
 </template>

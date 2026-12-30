@@ -49,8 +49,6 @@ const viewAll = (): void => void router.push('/events')
     description="Upcoming schedules and executed club activities"
     :status="status"
     :error="error"
-    empty-title="No events registered yet"
-    empty-icon="pi pi-calendar"
     @retry="$emit('retry')"
   >
     <template #actions>

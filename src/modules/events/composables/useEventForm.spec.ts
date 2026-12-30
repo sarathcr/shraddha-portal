@@ -32,12 +32,13 @@ describe('useEventForm approved requests', () => {
     ])
     const eventTypeField = ref('type-1')
     const requestId = ref('')
+    const setFieldValue = vi.fn()
 
     const form = useEventForm({
       eventTypes,
       eventTypeField,
       requestId,
-      setFieldValue: vi.fn(),
+      setFieldValue,
       setFieldError: vi.fn(),
     })
 
@@ -53,6 +54,10 @@ describe('useEventForm approved requests', () => {
       endTime: '12:00',
       venue: 'Community Hall',
     })
+
+    form.applyApprovedRequest('42')
+    expect(setFieldValue).toHaveBeenCalledWith('startDate', new Date(2026, 10, 27, 9, 0))
+    expect(setFieldValue).toHaveBeenCalledWith('endDate', new Date(2026, 10, 27, 12, 0))
   })
 
   it('clears options and does not call the endpoint for direct types', () => {

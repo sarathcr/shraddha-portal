@@ -45,8 +45,10 @@ describe('normalizeEventRecord', () => {
       committeeId: 'committee-1',
       eventTypeId: 'type-1',
       eventTypeName: 'Community Event',
-      startTime: '12:08',
-      endTime: '13:08',
+      startDate: '2026-11-27',
+      startTime: '17:38',
+      endDate: '2026-11-27',
+      endTime: '18:38',
       status: 'Scheduled',
     })
   })

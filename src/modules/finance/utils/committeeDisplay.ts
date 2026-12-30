@@ -38,6 +38,6 @@ export const amountLockedNotice = (
   committee: FundCollectionCommitteeDto,
   anyUpcoming: boolean,
 ): string =>
-  `The monthly collection amount can only be set before committee ${committee.year} starts.${
-    anyUpcoming ? '' : ' Create the next committee to set its amount.'
-  }`
+  anyUpcoming
+    ? `The monthly collection amount can only be set before committee ${committee.year} starts.`
+    : 'You can only set the monthly collection amount before the committee year starts. Create a new committee to set the amount.'

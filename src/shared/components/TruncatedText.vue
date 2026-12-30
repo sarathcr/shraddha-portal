@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
 import Tooltip from 'primevue/tooltip'
 import { capitalizeFirst } from '@/shared/utils/nameUtils'
 
@@ -26,10 +27,13 @@ const display = computed(() => {
   return isIdentifier(text) ? text : capitalizeFirst(text)
 })
 
-// Measured on hover so resizes and late font loads are always accounted for
+// Measured ahead of the hover: the tooltip reads its text as the pointer enters, so measuring only
+// then would show it from the second hover on. The hover still re-measures, for late font loads.
 const measure = (): void => {
   isTruncated.value = !!el.value && el.value.scrollWidth > el.value.clientWidth
 }
+useResizeObserver(el, measure)
+watch(display, measure, { flush: 'post' })
 </script>
 
 <template>

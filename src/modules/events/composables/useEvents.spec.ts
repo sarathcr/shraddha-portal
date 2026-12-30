@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from '../types/event.types'
-import { matchesAdvancedFilters } from './useEvents'
+import { matchesAdvancedFilters, useEvents } from './useEvents'
 import { sortEvents } from '../utils/eventSorting'
 
 const event: Event = {
@@ -62,6 +62,28 @@ describe('event advanced filters', () => {
     expect(matchesAdvancedFilters(venueEvent, { venue: 'Other', eventTypeName: 'Community' })).toBe(
       false,
     )
+  })
+})
+
+describe('read-only event status options', () => {
+  it('shows All, Scheduled, Ongoing, and Completed to read-only users with All selected by default', () => {
+    const state = useEvents({}, { readOnly: true })
+
+    expect(state.selectedStatus.value).toBe('All')
+    expect(state.statusTabs.map(({ value }) => value)).toEqual([
+      'All',
+      'Scheduled',
+      'Ongoing',
+      'Completed',
+    ])
+  })
+
+  it('keeps all status options for event managers', () => {
+    const state = useEvents()
+
+    expect(state.selectedStatus.value).toBe('All')
+    expect(state.statusTabs.map(({ value }) => value)).toContain('Pending')
+    expect(state.statusTabs.map(({ value }) => value)).toContain('Cancelled')
   })
 })
 

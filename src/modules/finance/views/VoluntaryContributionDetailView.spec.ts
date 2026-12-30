@@ -116,7 +116,7 @@ describe('VoluntaryContributionDetailView', () => {
       fundGroups: [],
     })
     const { wrapper } = await mountFinance(`${BASE}/vc-x`)
-    expect(wrapper.text()).toContain('No fund group collections yet')
+    expect(wrapper.text()).toContain('No records found')
     expect(wrapper.text()).toContain('No description')
   })
 

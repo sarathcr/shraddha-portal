@@ -69,11 +69,6 @@ const mountPanel = (
           props: ['title', 'message'],
           template: '<div role="alert">{{ title }}: {{ message }}</div>',
         },
-        NoData: {
-          props: ['title', 'description'],
-          inheritAttrs: false,
-          template: '<div v-bind="$attrs">{{ title }}: {{ description }}<slot /></div>',
-        },
       },
     },
   })
@@ -108,7 +103,7 @@ describe('EventGalleryPanel', () => {
     gallery.get.mockResolvedValue({ succeeded: true, data: [] })
     const wrapper = mountPanel()
     await flushPromises()
-    expect(wrapper.text()).toContain('No images uploaded yet')
+    expect(wrapper.text()).toContain('No records found')
     expect(wrapper.find('[data-testid="event-gallery-empty"]').exists()).toBe(true)
   })
 

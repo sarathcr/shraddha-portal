@@ -84,13 +84,7 @@ const tabs = [
               :entries="props.historyData"
               data-testid="event-history"
             />
-            <NoData
-              v-else
-              bordered
-              icon="pi pi-history"
-              title="No history yet"
-              data-testid="event-history-empty"
-            />
+            <NoData v-else bordered data-testid="event-history-empty" />
           </div>
         </AppTabPanel>
       </AppTabPanels>

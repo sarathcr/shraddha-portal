@@ -55,6 +55,6 @@ describe('NotificationCard', () => {
   })
 
   it('shows the empty state', () => {
-    expect(mountCard({ activities: [], status: 'empty' }).text()).toContain('No recent activity')
+    expect(mountCard({ activities: [], status: 'empty' }).text()).toContain('No records found')
   })
 })

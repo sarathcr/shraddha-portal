@@ -1,25 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { formatLongDate } from '@/shared/utils/dateUtils'
-import { useDashboardAccess } from '../composables/useDashboardAccess'
-import type { DashboardAccessKey } from '../config/dashboardPermissions'
 
 const formattedDate = formatLongDate()
-const router = useRouter()
-const { can } = useDashboardAccess()
-
-const ACTIONS: { label: string; icon: string; route: string; access: DashboardAccessKey }[] = [
-  { label: 'New Event', icon: 'pi pi-calendar-plus', route: '/events', access: 'newEvent' },
-  { label: 'Roles & Access', icon: 'pi pi-shield', route: '/roles', access: 'members' },
-  { label: 'Committee', icon: 'pi pi-users', route: '/committee', access: 'committee' },
-]
-
-const quickActions = computed(() => ACTIONS.filter((action) => can[action.access].value))
-
-const navigateTo = async (path: string): Promise<void> => {
-  await router.push(path)
-}
 </script>
 
 <template>
@@ -49,20 +31,6 @@ const navigateTo = async (path: string): Promise<void> => {
         <p class="max-w-xl text-role-body text-neutral-text">
           Discover events, connect with members, track finances, and stay informed.
         </p>
-      </div>
-
-      <!-- Right: Quick Action Shortcuts -->
-      <div v-if="quickActions.length" class="flex flex-wrap items-center gap-shr-sm sm:gap-shr-md">
-        <button
-          v-for="action in quickActions"
-          :key="action.label"
-          type="button"
-          class="inline-flex h-shr-5xl cursor-pointer items-center justify-center gap-shr-sm rounded-shr-12 border border-white/60 bg-white/55 px-shr-lg text-role-caption font-semibold text-brand-primary shadow-shr-subtle backdrop-blur-xs transition-all duration-150 hover:bg-white/80 active:scale-95 sm:h-shr-6xl sm:text-role-label"
-          @click="navigateTo(action.route)"
-        >
-          <i :class="action.icon" class="text-sm text-brand-primary-hover"></i>
-          <span>{{ action.label }}</span>
-        </button>
       </div>
     </div>
   </div>

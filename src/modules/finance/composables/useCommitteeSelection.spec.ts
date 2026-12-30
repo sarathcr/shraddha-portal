@@ -106,15 +106,15 @@ describe('useCommitteeSelection', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
-  it('exposes the error and recovers on retry', async () => {
+  it('exposes the error and recovers on reload', async () => {
     const { selection } = await setup('/fc', new Error('Network down'))
     expect(selection.error.value).toBe('Network down')
     expect(selection.selectedCommittee.value).toBeNull()
     vi.mocked(financeCommitteeService.listCommittees).mockRejectedValueOnce('x')
-    await selection.retry()
+    await selection.load()
     expect(selection.error.value).toBe('Failed to load committees.')
     vi.mocked(financeCommitteeService.listCommittees).mockResolvedValueOnce([c2026])
-    await selection.retry()
+    await selection.load()
     await flushPromises()
     expect(selection.error.value).toBeNull()
     expect(selection.selectedCommittee.value).toEqual(c2026)

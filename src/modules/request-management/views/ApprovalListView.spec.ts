@@ -316,10 +316,31 @@ describe('ApprovalListView.vue', () => {
     const wrapper = await createWrapper()
     expect(wrapper.find('[data-testid="empty-approvals-state"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="approvals-error-state"]').exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'NoData' }).props()).toMatchObject({
-      title: 'No records found',
-    })
-    expect(wrapper.findComponent({ name: 'NoData' }).props()).not.toHaveProperty('description')
+    expect(wrapper.findComponent({ name: 'NoData' }).text()).toBe('No records found')
+  })
+
+  it('disables the status tabs except All only when no approvals exist', async () => {
+    const disabledTabs = (wrapper: Awaited<ReturnType<typeof createWrapper>>) =>
+      REQUEST_STATUS_TABS.filter(
+        (tab) => wrapper.get(`[data-testid="${tab.testId}"]`).attributes('disabled') !== undefined,
+      ).map((tab) => tab.value)
+    expect(disabledTabs(await createWrapper())).toEqual([])
+    setActivePinia(createPinia())
+    getAssigned.mockResolvedValue({ items: [], totalRecords: 0 })
+    expect(disabledTabs(await createWrapper())).toEqual([
+      'Pending',
+      'ConcernRaised',
+      'Approved',
+      'Cancelled',
+    ])
+  })
+
+  it('hides search and requester and disables the toggle when no approvals exist', async () => {
+    getAssigned.mockResolvedValue({ items: [], totalRecords: 0 })
+    const wrapper = await createWrapper()
+    expect(wrapper.find('[data-testid="approval-search-input"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="filter-requester-select"]').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'ViewModeToggle' }).props('disabled')).toBe(true)
   })
 
   it('shows an error with Retry instead of the empty state when the load fails', async () => {

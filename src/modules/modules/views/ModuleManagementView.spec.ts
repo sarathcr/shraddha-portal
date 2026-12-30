@@ -110,10 +110,6 @@ const createWrapper = () =>
             '<input data-test="search" :id="inputId" :value="modelValue" @change="$emit(\'search\', $event.target.value)" />',
         },
         RoleAccordionSkeleton: { template: '<div data-test="skeleton" />' },
-        NoData: {
-          props: ['title', 'variant'],
-          template: '<div data-test="no-data" :data-variant="variant">{{ title }}</div>',
-        },
         AppToggleSwitch: true,
         ModuleActionMenu: MenuStub,
         AppButton: {
@@ -191,9 +187,9 @@ describe('ModuleManagementView', () => {
 
   it('shows the empty state when no modules exist', () => {
     hoisted.tree.value = []
-    const noData = createWrapper().get('[data-test="no-data"]')
-    expect(noData.text()).toBe('No modules found')
-    expect(noData.attributes('data-variant')).toBeUndefined()
+    const noData = createWrapper().get('[data-variant]')
+    expect(noData.text()).toBe('No records found')
+    expect(noData.attributes('data-variant')).toBe('empty')
   })
 
   it('reveals a nested match with its ancestors and hides other roots', async () => {
@@ -207,7 +203,7 @@ describe('ModuleManagementView', () => {
   it('shows a no-results state when the search matches nothing', async () => {
     const wrapper = createWrapper()
     await search(wrapper, 'zzz')
-    const noData = wrapper.get('[data-test="no-data"]')
+    const noData = wrapper.get('[data-variant]')
     expect(noData.attributes('data-variant')).toBe('no-results')
     expect(noData.text()).toBe('No matching modules')
   })

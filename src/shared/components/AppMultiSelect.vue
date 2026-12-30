@@ -43,3 +43,35 @@ const emit = defineEmits<{
     </template>
   </MultiSelect>
 </template>
+
+<style scoped>
+:global(.app-multiselect-checkbox .p-checkbox-box) {
+  border-color: var(--color-neutral-border) !important;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+:global(.app-multiselect-checkbox[data-p-checked='true'] .p-checkbox-box),
+:global(.app-multiselect-checkbox.p-checkbox-checked .p-checkbox-box) {
+  border-color: var(--color-brand-primary) !important;
+  background-color: var(--color-brand-primary) !important;
+}
+
+:global(.app-multiselect-checkbox[data-p-checked='true']:hover .p-checkbox-box),
+:global(.app-multiselect-checkbox.p-checkbox-checked:hover .p-checkbox-box) {
+  border-color: var(--color-brand-primary) !important;
+  background-color: var(--color-brand-primary) !important;
+}
+
+:global(.app-multiselect-checkbox:focus-within .p-checkbox-box) {
+  outline: 2px solid color-mix(in srgb, var(--color-brand-primary) 28%, transparent);
+  outline-offset: 2px;
+}
+
+:global(.app-multiselect-checkbox[data-p-checked='true'] .p-checkbox-icon),
+:global(.app-multiselect-checkbox.p-checkbox-checked .p-checkbox-icon) {
+  color: #fff !important;
+}
+</style>

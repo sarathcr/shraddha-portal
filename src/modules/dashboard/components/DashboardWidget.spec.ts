@@ -25,8 +25,8 @@ describe('DashboardWidget', () => {
   })
 
   it('shows the empty message', () => {
-    const wrapper = mountWidget({ status: 'empty', emptyTitle: 'No events registered yet' })
-    expect(wrapper.text()).toContain('No events registered yet')
+    const wrapper = mountWidget({ status: 'empty' })
+    expect(wrapper.text()).toContain('No records found')
   })
 
   it('renders the content when ready', () => {

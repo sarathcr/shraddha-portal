@@ -117,7 +117,6 @@ export function useCommitteeSelection(options: CommitteeSelectionOptions = {}) {
     loaded,
     error,
     load,
-    retry: load,
     selectCommittee,
   }
 }

@@ -63,16 +63,17 @@ describe('GeneralSettingsView', () => {
     expect(wrapper.find('label[for="fund-committee-select"]').text()).toBe('Committee Year')
   })
 
-  it('shows Monthly Collection as the first accordion, expanded, inside the panel', async () => {
+  it('shows Monthly Collection as a plain section, not an accordion, inside the panel', async () => {
     const { wrapper } = await mountFinance(URL)
     const panel = wrapper.get('[data-testid="settings-panel"]')
     expect(panel.classes()).toEqual(
       expect.arrayContaining(['rounded-shr-12', 'border', 'border-neutral-border']),
     )
-    const toggle = panel.get('button[aria-expanded]')
-    expect(toggle.attributes('aria-expanded')).toBe('true')
-    expect(toggle.text()).toContain('Amount each member contributes per month, per committee year')
-    expect(toggle.find('.pi-wallet').exists()).toBe(true)
+    const section = panel.get('[data-testid="monthly-collection-settings"]')
+    expect(section.find('button[aria-expanded]').exists()).toBe(false)
+    expect(section.get('h2').text()).toBe('Monthly Collection')
+    expect(section.text()).toContain('Amount each member contributes per month, per committee year')
+    expect(section.find('.pi-wallet').exists()).toBe(true)
   })
 
   it('saves the amount for the upcoming committee with a toast and the last update', async () => {
@@ -133,7 +134,7 @@ describe('GeneralSettingsView', () => {
       const { wrapper, router } = await mountFinance(URL)
       expect(router.currentRoute.value.query).toEqual({ committeeId: ACTIVE })
       expect(notice(wrapper).text()).toBe(
-        'The monthly collection amount can only be set before committee 2026-2027 starts. Create the next committee to set its amount.',
+        'You can only set the monthly collection amount before the committee year starts. Create a new committee to set the amount.',
       )
     } finally {
       mockCommittees.splice(index, 0, upcoming!)
@@ -163,41 +164,39 @@ describe('GeneralSettingsView', () => {
     expect(load).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps the committee and unsaved value when collapsed and expanded', async () => {
-    const { wrapper } = await mountFinance(URL)
-    await amountInput(wrapper).setValue('725')
-    const toggle = wrapper.get('[data-testid="settings-panel"] button[aria-expanded]')
-    await toggle.trigger('click')
-    expect(toggle.attributes('aria-expanded')).toBe('false')
-    expect(wrapper.get('#monthly-collection-settings-panel').attributes('style')).toContain(
-      'display: none',
-    )
-    await toggle.trigger('click')
-    expect(amountInput(wrapper).element.value).toBe('725')
-    expect(wrapper.findComponent(CommitteeSelect).props('modelValue')).toBe(UPCOMING)
-  })
-
-  it('reloads the amount when the committee changes, and retries a failed load', async () => {
+  it('reloads the amount when the committee changes, and shows a failed load without Retry', async () => {
     const spy = vi.spyOn(fundCollectionService, 'getSettings')
     spy.mockRejectedValueOnce(new Error('Down'))
     const { wrapper } = await mountFinance(URL)
-    expect(wrapper.get('[data-testid="settings-error"]').text()).toContain('Down')
-    await wrapper.get('[data-testid="settings-error"] button').trigger('click')
-    await settle()
-    expect(wrapper.find('[data-testid="monthly-amount"]').exists()).toBe(true)
+    const error = wrapper.get('[data-testid="settings-error"]')
+    expect(error.text()).toContain('Down')
+    expect(error.find('button').exists()).toBe(false)
     wrapper.findComponent(CommitteeSelect).vm.$emit('update:modelValue', ACTIVE)
     await settle()
     expect(spy).toHaveBeenLastCalledWith(ACTIVE)
     expect(amountInput(wrapper).element.value).toBe('500')
   })
 
-  it('shows the committee error with Retry', async () => {
+  it('shows the committee error without Retry', async () => {
     const { financeCommitteeService } = await import('../services/financeCommitteeService')
     vi.spyOn(financeCommitteeService, 'listCommittees').mockRejectedValueOnce(new Error('Offline'))
     const { wrapper } = await mountFinance(URL)
-    expect(wrapper.get('[data-testid="committee-error"]').text()).toContain('Offline')
-    await wrapper.get('[data-testid="committee-error"] button').trigger('click')
-    await settle()
-    expect(wrapper.find('[data-testid="monthly-amount"]').exists()).toBe(true)
+    const error = wrapper.get('[data-testid="committee-error"]')
+    expect(error.text()).toContain('Offline')
+    expect(error.find('button').exists()).toBe(false)
+  })
+
+  it('shows the reusable no-record state when there are no committees', async () => {
+    const { financeCommitteeService } = await import('../services/financeCommitteeService')
+    vi.spyOn(financeCommitteeService, 'listCommittees').mockResolvedValueOnce([])
+    const { wrapper } = await mountFinance(URL)
+    const empty = wrapper.get('[data-testid="no-committee"]')
+    expect(empty.attributes('role')).toBe('status')
+    expect(empty.text()).toBe('No records found')
+    expect(wrapper.get('[data-testid="committee-required-note"]').text()).toBe(
+      'A committee is required to set the monthly collection amount.',
+    )
+    expect(wrapper.find('[data-testid="monthly-collection-settings"]').exists()).toBe(false)
+    expect(wrapper.find('label[for="fund-committee-select"]').exists()).toBe(false)
   })
 })

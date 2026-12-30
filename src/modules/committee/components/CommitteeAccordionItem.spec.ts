@@ -14,7 +14,7 @@ const committee: Committee = {
   executiveMembers: [{ userId: 'u2', userName: 'Anjali Raj' }],
   isActive: true,
 }
-const perms = { canUpdate: true, canDelete: true, canView: true, canViewHistory: true }
+const perms = { canUpdate: true, canDelete: true, canViewHistory: true }
 
 const mountItem = (props: Record<string, unknown> = {}) =>
   mount(CommitteeAccordionItem, {
@@ -58,15 +58,17 @@ describe('CommitteeAccordionItem', () => {
   it('shows the actions menu in the header, even when collapsed', () => {
     const w = mountItem()
     expect(w.find('button[title="Actions for committee 2025"]').exists()).toBe(true)
-    for (const t of ['History', 'Edit', 'Delete', 'View'])
-      expect(w.find(`.menu button[title="${t}"]`).exists()).toBe(true)
+    expect(w.findAll('.menu button').map((b) => b.attributes('title'))).toEqual([
+      'Edit',
+      'History',
+      'Delete',
+    ])
   })
 
   it('omits the menu when no action is permitted', () => {
     const w = mountItem({
       canUpdate: false,
       canDelete: false,
-      canView: false,
       canViewHistory: false,
     })
     expect(w.find('button[title="Actions for committee 2025"]').exists()).toBe(false)
@@ -76,14 +78,14 @@ describe('CommitteeAccordionItem', () => {
     const w = mountItem({ expanded: true, canUpdate: false, canDelete: false })
     expect(w.find('.menu button[title="Edit"]').exists()).toBe(false)
     expect(w.find('.menu button[title="Delete"]').exists()).toBe(false)
-    expect(w.find('.menu button[title="View"]').exists()).toBe(true)
+    expect(w.find('.menu button[title="History"]').exists()).toBe(true)
   })
 
   it('emits action events', async () => {
     const w = mountItem({ expanded: true })
-    for (const t of ['History', 'Edit', 'Delete', 'View'])
+    for (const t of ['History', 'Edit', 'Delete'])
       await w.find(`.menu button[title="${t}"]`).trigger('click')
-    for (const e of ['history', 'edit', 'delete', 'view']) expect(w.emitted(e)).toBeTruthy()
+    for (const e of ['history', 'edit', 'delete']) expect(w.emitted(e)).toBeTruthy()
   })
 })
 

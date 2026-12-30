@@ -98,7 +98,7 @@ const mountView = () =>
         AppToast: true,
         AppConfirmPopup: true,
         ConfirmDialog: true,
-        AppTabs: true,
+        AppTabs: { template: '<div><slot /></div>' },
         AppTabList: true,
         TableSearch: true,
         AppFloatLabel: { template: '<div><slot /></div>' },
@@ -127,9 +127,37 @@ const mountView = () =>
 
 describe('event list advanced filter', () => {
   it('renders the advanced filter controls', () => {
+    filteredEvents.value = [{ id: 'event-1', name: 'Annual Gathering', status: 'Scheduled' }]
     const wrapper = mountView()
     expect(wrapper.find('[data-testid="advanced-filter-button"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="advanced-filter"]').exists()).toBe(true)
+  })
+})
+
+describe('toolbar without events', () => {
+  const toolbar = (wrapper: ReturnType<typeof mountView>) => ({
+    search: wrapper.find('table-search-stub').exists(),
+    filters: wrapper.find('[data-testid="advanced-filter-button"]').exists(),
+    tabsDisabled: wrapper.findComponent({ name: 'AppTabList' }).props('disabled'),
+    toggleDisabled: wrapper.findComponent({ name: 'ViewModeToggle' }).props('disabled'),
+  })
+
+  it('hides search and filters and disables the tabs and toggle until events load', async () => {
+    eventsLoading.value = true
+    const wrapper = mountView()
+    const off = { search: false, filters: false, tabsDisabled: true, toggleDisabled: true }
+    expect(toolbar(wrapper)).toEqual(off)
+    eventsLoading.value = false
+    await nextTick()
+    expect(toolbar(wrapper)).toEqual(off)
+    filteredEvents.value = [{ id: 'event-1', name: 'Annual Gathering', status: 'Scheduled' }]
+    await nextTick()
+    expect(toolbar(wrapper)).toEqual({
+      search: true,
+      filters: true,
+      tabsDisabled: false,
+      toggleDisabled: false,
+    })
   })
 })
 
@@ -235,8 +263,10 @@ describe('event card image-first layout', () => {
     expect(wrapper.find('[data-testid="event-card-image-event-1"]').attributes('src')).toBe(
       '/annual-gathering.jpg',
     )
+    await wrapper.find('[data-testid="event-card-image-event-1"]').trigger('error')
+    expect(wrapper.find('[data-testid="event-card-banner-default-event-1"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="event-card-status-event-1"]').text()).toBe('Scheduled')
-    expect(wrapper.find('[data-testid="event-card-gradient-event-2"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="event-card-banner-default-event-2"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="event-card-status-event-2"]').text()).toBe('Pending')
     expect(wrapper.find('[data-testid="actions-event-card-event-1"]').exists()).toBe(true)
   })

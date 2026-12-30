@@ -10,7 +10,6 @@ const props = defineProps<{
   expanded: boolean
   canUpdate: boolean
   canDelete: boolean
-  canView: boolean
   canViewHistory: boolean
 }>()
 
@@ -18,7 +17,6 @@ const emit = defineEmits<{
   (e: 'toggle', id: string): void
   (e: 'edit', committee: Committee): void
   (e: 'delete', committee: Committee): void
-  (e: 'view', committee: Committee): void
   (e: 'history', committee: Committee): void
 }>()
 
@@ -61,11 +59,9 @@ const groups = (): { title: string; members: CommitteeUser[]; executive: boolean
     <template #actions>
       <RecordActionMenu
         :title="`Actions for committee ${committee.year}`"
-        :can-view="canView"
         :can-update="canUpdate"
         :can-view-history="canViewHistory"
         :can-delete="canDelete"
-        @view="emit('view', committee)"
         @edit="emit('edit', committee)"
         @history="emit('history', committee)"
         @delete="emit('delete', committee)"
@@ -116,7 +112,7 @@ const groups = (): { title: string; members: CommitteeUser[]; executive: boolean
             </div>
           </li>
         </ul>
-        <NoData v-else size="sm" icon="pi pi-user-plus" title="No members added" />
+        <NoData v-else size="sm" />
       </section>
     </div>
   </AccordionRow>

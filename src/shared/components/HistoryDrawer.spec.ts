@@ -305,21 +305,21 @@ describe('HistoryDrawer', () => {
         historyData: [auditEntry([{ field: 'Roles', oldValue: 'A', newValue: 'B' }])],
       })
       expect(wrapper.find('.history-drawer-skeleton').exists()).toBe(true)
-      expect(wrapper.text()).not.toContain('No history yet')
+      expect(wrapper.text()).not.toContain('No records found')
       expect(wrapper.find('[data-testid="history-event"]').exists()).toBe(false)
     })
 
     it('shows a title-only empty state when there is no history, whatever the subject', () => {
       for (const subject of [roleSubject, userSubject, undefined]) {
         const empty = mountDrawer({ historyData: [], subject }).get('[data-testid="history-empty"]')
-        expect(empty.text()).toBe('No history yet')
+        expect(empty.text()).toBe('No records found')
       }
     })
 
     it('shows an error distinct from the empty message', () => {
       const wrapper = mountDrawer({ error: 'Unable to load history. Please try again.' })
       expect(wrapper.get('[role="alert"]').text()).toBe('Unable to load history. Please try again.')
-      expect(wrapper.text()).not.toContain('No history yet')
+      expect(wrapper.text()).not.toContain('No records found')
     })
   })
 

@@ -198,7 +198,7 @@ describe('upcoming committees', () => {
       'The monthly collection amount can only be set before committee 2026-2027 starts.',
     )
     expect(amountLockedNotice(active, false)).toBe(
-      'The monthly collection amount can only be set before committee 2026-2027 starts. Create the next committee to set its amount.',
+      'You can only set the monthly collection amount before the committee year starts. Create a new committee to set the amount.',
     )
   })
 })

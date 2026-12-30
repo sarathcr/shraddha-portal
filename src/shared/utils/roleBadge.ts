@@ -9,10 +9,23 @@ const NORMAL_USER_KEY = roleKey(NORMAL_USER_ROLE)
 
 export const isNormalUserRole = (role: string): boolean => roleKey(role) === NORMAL_USER_KEY
 
+/**
+ * True for a user with no role besides Normal User. Others may hold Normal User next to their main
+ * role, and a role entry may list several roles, comma-separated.
+ */
+export const isOnlyNormalUser = (roles: string[]): boolean =>
+  roles.flatMap((role) => role.split(',')).every((role) => !role.trim() || isNormalUserRole(role))
+
 export const SUPER_ADMIN_ROLE = 'Super Admin'
 const SUPER_ADMIN_KEY = roleKey(SUPER_ADMIN_ROLE)
 
 export const isSuperAdminRole = (role: string): boolean => roleKey(role) === SUPER_ADMIN_KEY
+
+/** The seeded Super Admin account. Some APIs return it without a role, so only the id tells */
+const SUPER_ADMIN_USER_ID = '1'
+
+export const isSuperAdminAccount = (id: string | number | undefined, roles: string[]): boolean =>
+  String(id) === SUPER_ADMIN_USER_ID || roles.some(isSuperAdminRole)
 
 /** Admin, AdminHR and Super Admin hold the admin-level role. */
 export const isAdminRole = (role: string): boolean =>

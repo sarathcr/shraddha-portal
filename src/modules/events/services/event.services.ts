@@ -1,4 +1,5 @@
 /* eslint-disable max-lines, max-lines-per-function */
+import { toEventSchedule } from '@/modules/events/utils/eventSchedule'
 import { committeeApi } from '@/shared/constants'
 import type { ApiResponse } from '@/shared/types'
 import type { CommitteeList } from '@/modules/events/types/event.types'
@@ -87,18 +88,16 @@ const normalizeEventStatus = (value: unknown): Event['status'] => {
   return statuses[normalized] ?? 'Pending'
 }
 
-const timeFromDateValue = (dateValue: string, explicitTime: string): string => {
-  if (explicitTime) return explicitTime
-  const match = /T(\d{2}):(\d{2})/.exec(dateValue)
-  return match ? `${match[1]}:${match[2]}` : ''
-}
-
 export const normalizeEventRecord = (input: unknown): Event => {
   const record = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
-  const startDate = stringValue(record, 'startDate', 'StartDate')
-  const endDate = stringValue(record, 'endDate', 'EndDate')
-  const explicitStartTime = stringValue(record, 'startTime', 'StartTime')
-  const explicitEndTime = stringValue(record, 'endTime', 'EndTime')
+  const start = toEventSchedule(
+    stringValue(record, 'startDate', 'StartDate'),
+    stringValue(record, 'startTime', 'StartTime'),
+  )
+  const end = toEventSchedule(
+    stringValue(record, 'endDate', 'EndDate'),
+    stringValue(record, 'endTime', 'EndTime'),
+  )
   return {
     id: stringValue(record, 'id', 'Id', 'eventId', 'EventId'),
     name: stringValue(record, 'name', 'Name', 'eventName', 'EventName'),
@@ -107,12 +106,12 @@ export const normalizeEventRecord = (input: unknown): Event => {
     eventTypeId: stringValue(record, 'eventTypeId', 'EventTypeId'),
     eventTypeName: stringValue(record, 'eventTypeName', 'EventTypeName', 'eventType', 'EventType'),
     requestId: associatedRequestId(record),
-    startTime: timeFromDateValue(startDate, explicitStartTime),
-    endTime: timeFromDateValue(endDate, explicitEndTime),
+    startTime: start.time,
+    endTime: end.time,
     venue: stringValue(record, 'venue', 'Venue'),
     imageUrl: resolveEventImageUrl(record),
-    startDate,
-    endDate,
+    startDate: start.date,
+    endDate: end.date,
     status: normalizeEventStatus(record.status ?? record.Status),
     committeeName: stringValue(
       record,

@@ -49,6 +49,35 @@ describe('direct route permission enforcement', () => {
     expect(router.currentRoute.value.path).not.toBe('/activities')
   })
 
+  it('closes /activities to a user whose only role is Normal User', async () => {
+    const dashboard = { moduleId: '1', module: 'Dashboard', permissions: ['READ'] }
+    usePermissionStore().setPermissions([{ role: 'Normal User', ...dashboard }])
+    await router.push('/dashboard')
+    await router.push('/activities')
+    expect(router.currentRoute.value.path).toBe('/dashboard')
+
+    usePermissionStore().setPermissions([
+      { role: 'Normal User', ...dashboard },
+      { role: 'President', ...dashboard },
+    ])
+    await router.push('/activities')
+    expect(router.currentRoute.value.path).toBe('/activities')
+  })
+
+  it('opens Birthday only with its own module granted', async () => {
+    usePermissionStore().setPermissions([
+      { role: 'Staff', moduleId: '7', module: 'Birthday Events', permissions: ['READ'] },
+    ])
+    await router.push('/birthday')
+    expect(router.currentRoute.value.path).toBe('/birthday')
+    expect(getDefaultAuthorizedRoute()).toBe('/admin/birthday')
+
+    usePermissionStore().setPermissions(frontendAccessControlFixtures.selectedModule)
+    await router.push('/events')
+    await router.push('/birthday')
+    expect(router.currentRoute.value.path).not.toBe('/birthday')
+  })
+
   it('sends an unauthenticated visitor of /activities to /login', async () => {
     useAuthStore().clearTokens()
     await router.push('/activities')

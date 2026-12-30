@@ -70,8 +70,9 @@ const newButton = (wrapper: Wrapper) =>
   wrapper.findAll('button').find((b) => b.text() === 'New Committee')
 const notes = (wrapper: Wrapper) =>
   wrapper.findAll('[data-testid="committee-eligibility-note"]').map((n) => n.text())
-const MISSING = 'Committee cannot be created. Missing role(s): Treasurer.'
+const MISSING = 'Committee cannot be created since the Treasurer role is missing.'
 const TOO_FEW = 'At least 4 eligible members are required to create a committee.'
+const BOTH = `${MISSING} At least 4 eligible members are also required.`
 
 describe('CommitteeListView creation eligibility', () => {
   beforeEach(() => {
@@ -88,7 +89,7 @@ describe('CommitteeListView creation eligibility', () => {
   it.each([
     ['missing-role', [MISSING]],
     ['too-few-members', [TOO_FEW]],
-    ['both', [MISSING, TOO_FEW]],
+    ['both', [BOTH]],
   ] as const)('disables New Committee and explains %s', async (name, messages) => {
     const wrapper = await mountWith(name)
     expect(newButton(wrapper)?.attributes('disabled')).toBeDefined()

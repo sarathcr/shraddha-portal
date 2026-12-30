@@ -252,6 +252,20 @@ describe('requestService', () => {
     await requestService.searchApprovers()
     expect(approvalApi.get).toHaveBeenLastCalledWith('/eligible-approvers')
   })
+
+  it('leaves Super Admins out of the approver search', async () => {
+    const approver = (userId: number, roleName: string) => ({
+      userId,
+      name: 'N',
+      email: 'n@e',
+      department: '',
+      roles: [{ id: 1, roleName }],
+    })
+    const data = [approver(1, 'Admin'), approver(5, 'Super Admin'), approver(6, 'HR')]
+    vi.mocked(approvalApi.get).mockResolvedValue({ data: { succeeded: true, data } })
+
+    expect((await requestService.searchApprovers()).map((a) => a.userId)).toEqual([6])
+  })
 })
 
 describe('approvalService', () => {

@@ -4,6 +4,7 @@ import type {
   CommitteeUser,
 } from '@/modules/committee/types/committee.types'
 import { AdministrativeRoles, CommitteeRoles } from '@/shared/constants/committeeRoles.enum'
+import { isSuperAdminAccount } from '@/shared/utils/roleBadge'
 import { formatDateForAPI, parseDDMMYYYY } from '@/shared/utils/dateUtils'
 import isEqual from 'lodash/isEqual'
 
@@ -42,9 +43,7 @@ export function getMandatoryRoleIds(roles: { label: string; value: string }[]): 
 /** Names of the roles needed to create a committee that do not exist, in display order */
 export function getMissingRequiredRoleNames(roles: { label: string }[]): string[] {
   const existing = new Set(roles.map((r) => normalizeRoleName(r.label)))
-  return [...MANDATORY_CORE_ROLES, CommitteeRoles.ExecutiveMember].filter(
-    (name) => !existing.has(normalizeRoleName(name)),
-  )
+  return MANDATORY_CORE_ROLES.filter((name) => !existing.has(normalizeRoleName(name)))
 }
 
 /** Puts any missing mandatory role first; returns the same array when nothing is missing */
@@ -73,12 +72,16 @@ const userRoleNames = (user: CommitteeUser): string[] => {
     .filter(Boolean)
 }
 
-/** Users who can sit on a committee: everyone except Admin HR, Directors and Delivery Managers */
+/**
+ * Users who can sit on a committee: everyone except Super Admins, Admin HR, Directors and Delivery
+ * Managers. Both the minimum-members check and the member pickers use it.
+ */
 export function filterAllowedCommitteeUsers(
   allUsers: CommitteeUser[],
 ): { label: string; value: string }[] {
   const filteredUsers = allUsers.filter(
     (u) =>
+      !isSuperAdminAccount(u.id, userRoleNames(u)) &&
       !userRoleNames(u).some((name) => EXCLUDED_COMMITTEE_ROLES.includes(normalizeRoleName(name))),
   )
 

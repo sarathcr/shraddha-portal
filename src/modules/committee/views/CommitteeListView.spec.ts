@@ -53,7 +53,7 @@ vi.mock('@/shared/composables/useHistory', () => ({
 vi.mock('../composables/useCommitteeEligibility', () => ({
   useCommitteeEligibility: () => ({
     isEligible: ref(true),
-    eligibilityMessages: ref([]),
+    eligibilityMessage: ref(''),
   }),
 }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -145,9 +145,14 @@ describe('CommitteeListView', () => {
     expect(wrapper.findAll('article')).toHaveLength(2)
   })
 
+  it('hides the search when there are no committees', () => {
+    state.list = []
+    expect(mountView().find('form[role="search"]').exists()).toBe(false)
+  })
+
   it('shows the empty and loading states', () => {
     state.list = []
-    expect(mountView().text()).toContain('No committees found')
+    expect(mountView().text()).toContain('No records found')
     state.loading = true
     expect(mountView().text()).toContain('Loading committees')
   })

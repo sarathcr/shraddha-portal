@@ -78,7 +78,7 @@ defineExpose({ onSubmit, isSubmitting })
               dateFormat="dd-mm-yy"
               :inputClass="{ '!border-red-500': showStartDateError }"
               class="w-full"
-              :disabled="isEditMode"
+              :disabled="isEditMode && !isActive"
             />
             <label for="startDate">Start Date <span class="text-semantic-error">*</span></label>
           </FloatLabel>

@@ -76,7 +76,9 @@ describe('FundGroupListView', () => {
 
   it('switches views through the toggle and keeps it in the URL', async () => {
     const { wrapper, router } = await mountFinance(URL)
-    await wrapper.find('[data-testid="view-mode-card"]').trigger('click')
+    const card = wrapper.get<HTMLButtonElement>('[data-testid="view-mode-card"]')
+    expect(card.element.disabled).toBe(false)
+    await card.trigger('click')
     await settle()
     expect(router.currentRoute.value.query.view).toBe('card')
     expect(wrapper.find('[data-testid="fund-groups-cards"]').exists()).toBe(true)
@@ -231,19 +233,88 @@ describe('FundGroupListView', () => {
     expect(wrapper.text()).toContain('Annual Fund')
   })
 
-  it('shows the empty state with Create only for permitted users', async () => {
+  it('without any group shows No Data, hides search, disables the toggle and offers Create only in the header', async () => {
     mockFundGroups.splice(0)
+    const createButtons = (wrapper: VueWrapper) =>
+      wrapper.findAll('button').filter((b) => b.text() === 'Create Fund Group')
     const allowed = await mountFinance(URL)
-    expect(allowed.wrapper.text()).toContain('No Fund Groups Found')
-    expect(allowed.wrapper.findAll('button').some((b) => b.text() === 'Create Fund Group')).toBe(
-      true,
-    )
+    expect(allowed.wrapper.get('[data-testid="no-data"]').text()).toBe('No records found')
+    expect(allowed.wrapper.find('[data-testid="listing-search"]').exists()).toBe(false)
+    for (const mode of ['table', 'card'])
+      expect(
+        allowed.wrapper.get<HTMLButtonElement>(`[data-testid="view-mode-${mode}"]`).element
+          .disabled,
+      ).toBe(true)
+    expect(createButtons(allowed.wrapper)).toHaveLength(1)
+    expect(allowed.wrapper.find('[data-testid="create-fund-group"]').exists()).toBe(true)
     financePerms.create = false
     const denied = await mountFinance(URL)
-    expect(denied.wrapper.text()).toContain('No Fund Groups Found')
-    expect(denied.wrapper.findAll('button').some((b) => b.text() === 'Create Fund Group')).toBe(
-      false,
-    )
+    expect(denied.wrapper.find('[data-testid="no-data"]').exists()).toBe(true)
+    expect(createButtons(denied.wrapper)).toHaveLength(0)
+  })
+
+  it.each([
+    ['there are no users', [], true],
+    ['only Super Admins exist', ['Super Admin', 'Normal User, SuperAdmin'], true],
+    ['another user exists', ['Super Admin', 'Member'], false],
+    ['a user has no role', [undefined], false],
+  ])('Create when %s', async (_case, roles, disabled) => {
+    const spy = vi
+      .spyOn(fundGroupService, 'getUsers')
+      .mockResolvedValue(
+        roles.map((role, i) => ({ id: `x${i}`, name: `X${i}`, email: `x${i}@shraddha.com`, role })),
+      )
+    const { wrapper } = await mountFinance(URL)
+    const button = wrapper.get<HTMLButtonElement>('[data-testid="create-fund-group"]')
+    expect(button.element.disabled).toBe(disabled)
+    const note = '[data-testid="no-users-note"]'
+    expect(wrapper.find(note).exists()).toBe(disabled)
+    if (disabled)
+      expect(wrapper.get(note).text()).toBe('At least one user is required to create a fund group.')
+    financePerms.create = false
+    expect((await mountFinance(URL)).wrapper.find(note).exists()).toBe(false)
+    spy.mockRestore()
+  })
+
+  it('does not count the Super Admin account, which the API returns without a role', async () => {
+    const superAdmin = { id: '1', name: 'Super Admin', email: 'sa@shraddha.com', role: null }
+    const member = { id: '2', name: 'Member', email: 'm@shraddha.com', role: null }
+    const spy = vi.spyOn(fundGroupService, 'getUsers').mockResolvedValue([superAdmin])
+    const createDisabled = (wrapper: VueWrapper) =>
+      wrapper.get<HTMLButtonElement>('[data-testid="create-fund-group"]').element.disabled
+    expect(createDisabled((await mountFinance(URL)).wrapper)).toBe(true)
+    spy.mockResolvedValue([superAdmin, member])
+    expect(createDisabled((await mountFinance(URL)).wrapper)).toBe(false)
+    spy.mockRestore()
+  })
+
+  it('keeps search hidden until the first load finds groups, then through later loads', async () => {
+    let finish: (groups: typeof mockFundGroups) => void = () => {}
+    const spy = vi
+      .spyOn(fundGroupService, 'getFundGroups')
+      .mockImplementation(() => new Promise((resolve) => (finish = resolve)))
+    const { wrapper } = await mountFinance(URL)
+    const hasSearch = () => wrapper.find('[data-testid="listing-search"]').exists()
+    const submit = async (value: string) => {
+      await wrapper.get('input#fund-group-search').setValue(value)
+      await wrapper.get('form[role="search"]').trigger('submit')
+      await settle()
+    }
+    expect(hasSearch()).toBe(false)
+    finish([...mockFundGroups])
+    await settle()
+    expect(hasSearch()).toBe(true)
+    await submit('zzz')
+    finish([])
+    await settle()
+    expect(hasSearch()).toBe(true)
+    // Clearing a search without matches reloads from an empty list
+    await submit('')
+    expect(hasSearch()).toBe(true)
+    finish([])
+    await settle()
+    expect(hasSearch()).toBe(false)
+    spy.mockRestore()
   })
 
   it('shows the error state with Retry', async () => {
@@ -312,7 +383,7 @@ describe('FundGroupListView', () => {
       const empty = wrapper.get('[data-testid="no-matching-fund-groups"]')
       expect(empty.text()).toContain('No matching fund groups')
       expect(empty.text()).not.toContain('Try a different search term.')
-      expect(wrapper.text()).not.toContain('No Fund Groups Found')
+      expect(wrapper.text()).not.toContain('No records found')
       await empty
         .findAll('button')
         .find((b) => b.text() === 'Clear search')!

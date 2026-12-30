@@ -7,6 +7,8 @@ export interface CustomRouteMeta extends RouteMeta {
   /** Backend module ID (`MODULE_IDS`) that controls this route */
   moduleId?: ModuleId
   permission?: Permission
+  /** Closes the route to users whose only role is Normal User */
+  denyNormalUser?: boolean
 }
 
 export interface CustomRouteRecordRaw extends Omit<

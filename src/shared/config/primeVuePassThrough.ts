@@ -22,6 +22,12 @@ export const primeVuePassThrough = {
         '!rounded-lg !border-neutral-border transition-all hover:!border-slate-300 focus-within:!border-brand-primary focus-within:!shadow-[0_0_0_3px_rgba(68,87,165,0.15)]',
     },
     label: { class: 'flex-wrap' },
+    pcHeaderCheckbox: {
+      root: { class: 'app-multiselect-checkbox' },
+    },
+    pcOptionCheckbox: {
+      root: { class: 'app-multiselect-checkbox' },
+    },
   },
   select: {
     root: {

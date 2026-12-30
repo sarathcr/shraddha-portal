@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useDocumentTitle } from '@/shared/composables/useDocumentTitle'
-import {
-  AppAlert,
-  AppBadge,
-  AppButton,
-  AppToast,
-  EmptyState,
-  PageLayout,
-} from '@/shared/components'
+import { AppAlert, AppBadge, AppButton, AppToast, NoData, PageLayout } from '@/shared/components'
 import CommitteeContext from '../components/CommitteeContext.vue'
 import CollectionDetailPanel from '../components/CollectionDetailPanel.vue'
 import CollectionDetailState from '../components/CollectionDetailState.vue'
@@ -101,10 +94,9 @@ useDocumentTitle(pageTitle)
           data-testid="inactive-committee-notice"
         />
 
-        <EmptyState
+        <NoData
           v-if="detail.fundGroups.length === 0"
-          title="No fund groups for this month."
-          icon="pi pi-users"
+          class="rounded-shr-12 border border-neutral-divider bg-neutral-surface shadow-shr-subtle"
           data-testid="no-fund-groups"
         />
         <CollectionGroupsSection

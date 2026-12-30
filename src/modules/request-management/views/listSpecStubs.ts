@@ -12,7 +12,7 @@ export const LIST_STUBS = {
   },
   AppButton: {
     template:
-      '<button class="app-button" @click="$emit(\'click\', $event)"><slot>{{ label }}</slot></button>',
+      '<button class="app-button" :disabled="disabled" @click="$emit(\'click\', $event)"><slot>{{ label }}</slot></button>',
     props: ['label', 'disabled', 'loading', 'icon'],
     emits: ['click'],
   },

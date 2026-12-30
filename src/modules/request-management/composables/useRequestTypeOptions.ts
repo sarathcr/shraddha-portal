@@ -6,7 +6,7 @@ const PAGE_SIZE = 100
 export const REQUEST_TYPES_LOAD_ERROR = 'Unable to load request types. Please try again.'
 
 /** Reads every page, so a backend cap on the page size cannot silently truncate the options. */
-async function fetchAllRequestTypes(): Promise<RequestType[]> {
+export async function fetchAllRequestTypes(): Promise<RequestType[]> {
   const all: RequestType[] = []
   for (let pageNumber = 1; ; pageNumber++) {
     const page = await requestTypeService.list(

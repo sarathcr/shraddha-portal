@@ -143,10 +143,6 @@ const mountView = (): VueWrapper =>
           template:
             '<ul data-testid="event-history"><li v-for="e in entries" :key="e.id">{{ e.action }} by {{ e.user }}</li></ul>',
         },
-        NoData: {
-          props: ['title', 'description'],
-          template: '<div data-testid="no-data">{{ title }}: {{ description }}<slot /></div>',
-        },
         RichTextContent: {
           props: ['content'],
           template: '<div>{{ content }}</div>',
@@ -348,7 +344,7 @@ describe('EventDetailView', () => {
     const wrapper = mountView()
     await flushPromises()
     expect(wrapper.find('[data-testid="event-history-empty"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('No history yet')
+    expect(wrapper.text()).toContain('No records found')
   })
 
   it('renders tabs for Overview, History and Gallery', async () => {

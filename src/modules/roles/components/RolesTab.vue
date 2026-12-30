@@ -249,7 +249,7 @@ defineExpose({ onAddNewRole })
           "
         />
       </div>
-      <NoData v-else icon="pi pi-shield" title="No roles found" />
+      <NoData v-else />
       <footer
         v-if="totalRecords > pageSize"
         class="flex items-center justify-between gap-3 border-t border-neutral-divider px-shr-lg py-shr-md sm:px-shr-2xl"

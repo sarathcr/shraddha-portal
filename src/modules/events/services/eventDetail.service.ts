@@ -1,3 +1,4 @@
+import { toEventSchedule } from '@/modules/events/utils/eventSchedule'
 import axios, { AxiosError } from 'axios'
 import { committeeApi } from '@/shared/constants'
 import type { ApiResponse } from '@/shared/types'
@@ -51,15 +52,14 @@ const normalizeStatus = (value: unknown): Event['status'] => {
 
 export const normalizeEventRecord = (input: unknown): Event => {
   const record = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
-  const startDate = stringValue(record, 'startDate', 'StartDate')
-  const endDate = stringValue(record, 'endDate', 'EndDate')
-  const explicitStartTime = stringValue(record, 'startTime', 'StartTime')
-  const explicitEndTime = stringValue(record, 'endTime', 'EndTime')
-  const timeFromDate = (dateValue: string, timeValue: string): string => {
-    if (timeValue) return timeValue
-    const match = /T(\d{2}):(\d{2})/.exec(dateValue)
-    return match ? `${match[1]}:${match[2]}` : ''
-  }
+  const start = toEventSchedule(
+    stringValue(record, 'startDate', 'StartDate'),
+    stringValue(record, 'startTime', 'StartTime'),
+  )
+  const end = toEventSchedule(
+    stringValue(record, 'endDate', 'EndDate'),
+    stringValue(record, 'endTime', 'EndTime'),
+  )
   return {
     id: stringValue(record, 'id', 'Id', 'eventId', 'EventId'),
     name: stringValue(record, 'name', 'Name', 'eventName', 'EventName'),
@@ -68,12 +68,12 @@ export const normalizeEventRecord = (input: unknown): Event => {
     eventTypeId: stringValue(record, 'eventTypeId', 'EventTypeId'),
     eventTypeName: stringValue(record, 'eventTypeName', 'EventTypeName', 'eventType', 'EventType'),
     requestId: associatedRequestId(record),
-    startTime: timeFromDate(startDate, explicitStartTime),
-    endTime: timeFromDate(endDate, explicitEndTime),
+    startTime: start.time,
+    endTime: end.time,
     venue: stringValue(record, 'venue', 'Venue'),
     imageUrl: stringValue(record, 'imageUrl', 'ImageUrl'),
-    startDate,
-    endDate,
+    startDate: start.date,
+    endDate: end.date,
     status: normalizeStatus(record.status ?? record.Status),
     committeeName: stringValue(record, 'committeeName', 'CommitteeName', 'committee'),
     requestName: associatedRequestName(record),

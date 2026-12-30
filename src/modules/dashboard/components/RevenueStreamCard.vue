@@ -21,8 +21,6 @@ const { chartData, chartOptions, total, summary } = useRevenueChart(computed(() 
     description="Monthly contributions, sponsorships, and event expenses"
     :status="status"
     :error="error"
-    empty-title="No financial activity yet"
-    empty-icon="pi pi-chart-bar"
     @retry="$emit('retry')"
   >
     <template #actions>

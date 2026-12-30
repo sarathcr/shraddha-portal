@@ -16,23 +16,23 @@ const overlaps = (start: Date, end: Date, others: CommitteePeriod[]): boolean =>
   others.some((o) => start <= o.endDate && end >= o.startDate)
 
 export const committeeSchema = (
-  isEdit = false,
   otherPeriods: CommitteePeriod[] = [],
 ): yup.ObjectSchema<CommitteeFormData> =>
   yup
     .object({
-      startDate: (isEdit
-        ? yup.date().nullable().defined()
-        : yup.date().required('Start date is required').defined()
-      ).test(
-        'no-overlap',
-        'Committee period overlaps with an existing committee',
-        function (value) {
-          const end = this.parent.endDate
-          if (!value || !end) return true
-          return !overlaps(value, end, otherPeriods)
-        },
-      ),
+      startDate: yup
+        .date()
+        .required('Start date is required')
+        .defined()
+        .test(
+          'no-overlap',
+          'Committee period overlaps with an existing committee',
+          function (value) {
+            const end = this.parent.endDate
+            if (!value || !end) return true
+            return !overlaps(value, end, otherPeriods)
+          },
+        ),
       endDate: yup
         .date()
         .required('End date is required')

@@ -186,7 +186,7 @@ onMounted(() => {
 
       <NoData v-else-if="isSearchActive" variant="no-results" title="No matching modules" />
 
-      <NoData v-else icon="pi pi-th-large" title="No modules found" />
+      <NoData v-else />
     </section>
 
     <HistoryDrawer

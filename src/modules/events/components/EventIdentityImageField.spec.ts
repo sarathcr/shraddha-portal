@@ -28,6 +28,18 @@ const pick = async (wrapper: ReturnType<typeof mountField>) => {
 describe('EventIdentityImageField', () => {
   beforeEach(() => preview.read.mockReset())
 
+  it('shows the shared banner artwork when no image is selected', () => {
+    const wrapper = mountField({ preview: '' })
+    expect(wrapper.find('[data-testid="event-image-banner-default"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="event-image-banner-gradient"]').exists()).toBe(false)
+  })
+
+  it('falls back to the shared banner artwork when the preview image fails to load', async () => {
+    const wrapper = mountField()
+    await wrapper.get('img[alt="Event banner preview"]').trigger('error')
+    expect(wrapper.find('[data-testid="event-image-banner-default"]').exists()).toBe(true)
+  })
+
   it('enables Replace and Remove when idle', () => {
     const wrapper = mountField()
     expect(replace(wrapper).attributes('aria-disabled')).toBeUndefined()

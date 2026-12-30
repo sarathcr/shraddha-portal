@@ -29,7 +29,7 @@ export const dashboardRoutes: MockRoute[] = [
   },
   {
     pathMatcher: match('GET', '\\/dashboard\\/activities\\/?(?:\\?|$)'),
-    handler: (url) => ok(dashboardActivities(limitOf(url, 10))),
+    handler: (url) => ok(dashboardActivities(limitOf(url, Infinity))),
   },
   {
     pathMatcher: match('GET', '\\/dashboard\\/tournaments\\/?(?:\\?|$)'),

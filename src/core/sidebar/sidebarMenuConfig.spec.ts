@@ -105,6 +105,14 @@ describe('sidebarMenuConfig', () => {
     expect(pushSpy).toHaveBeenCalledWith('/events')
   })
 
+  it('links Birthday to its own module and page', async () => {
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined as never)
+    const birthday = createMenuItems(() => false).find((i) => i.label === 'Birthday')
+    expect(birthday).toMatchObject({ moduleId: MODULE_IDS.BirthdayEvents, permission: 'READ' })
+    await birthday?.command?.()
+    expect(pushSpy).toHaveBeenCalledWith('/admin/birthday')
+  })
+
   it('lists Fund Groups before Fund Collections under Finance', async () => {
     const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined as never)
     const finance = createMenuItems(() => false).find((i) => i.label === 'Finance')

@@ -210,9 +210,7 @@ describe('MonthlyContributionDetailView', () => {
   it('says so when a month has no fund groups', async () => {
     findMonthRecord(ACTIVE, '2026-11')!.fundGroups = []
     const { wrapper } = await mountFinance(url('2026-11'))
-    expect(wrapper.find('[data-testid="no-fund-groups"]').text()).toContain(
-      'No fund groups for this month.',
-    )
+    expect(wrapper.find('[data-testid="no-fund-groups"]').text()).toContain('No records found')
     expect(wrapper.find('[data-testid="fund-group-accordion"]').exists()).toBe(false)
   })
 

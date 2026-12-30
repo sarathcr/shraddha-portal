@@ -29,7 +29,7 @@ const props = withDefaults(
 
 const DEFAULTS: Record<NoDataVariant, { title: string; icon: string }> = {
   empty: {
-    title: 'No data yet',
+    title: 'No records found',
     icon: 'pi pi-inbox',
   },
   'no-results': {

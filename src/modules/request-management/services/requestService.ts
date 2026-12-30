@@ -1,3 +1,4 @@
+import { isSuperAdminAccount } from '@/shared/utils/roleBadge'
 import { approvalApi } from '@/shared/constants'
 import type { ApiResponse } from '@/shared/types'
 import type {
@@ -92,12 +93,20 @@ export const requestService = {
     }
   },
 
+  /** Eligible approvers, without Super Admins: they cannot be picked for an approval flow */
   async searchApprovers(search?: string): Promise<ApproverUser[]> {
     // In the URL rather than axios `params`, which the mock interceptor cannot see
     const query = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : ''
     const { data } = await approvalApi.get<ApiResponse<ApproverUser[]>>(
       `/eligible-approvers${query}`,
     )
-    return unwrap(data, 'Failed to search approvers.')
+    const approvers = unwrap(data, 'Failed to search approvers.')
+    return approvers.filter(
+      ({ userId, roles }) =>
+        !isSuperAdminAccount(
+          userId,
+          (roles ?? []).map((role) => role.roleName),
+        ),
+    )
   },
 }

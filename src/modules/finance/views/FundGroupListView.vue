@@ -3,6 +3,7 @@ import { MODULE_IDS } from '@/core/permissions/moduleIds'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
+  AppAlert,
   AppButton,
   AppCard,
   AppCardGrid,
@@ -11,12 +12,13 @@ import {
   BaseTable,
   ConfirmDialog,
   DialogFooter,
-  EmptyState,
   HistoryDrawer,
+  NoData,
   PageLayout,
 } from '@/shared/components'
 import ListErrorState from '@/modules/request-management/components/ListErrorState.vue'
 import { useModulePermissions } from '@/shared/composables/useModulePermissions'
+import { useHasList } from '@/shared/composables/useHasList'
 import { useHistory } from '@/shared/composables/useHistory'
 import FundGroupForm from '../components/FundGroupForm.vue'
 import FundGroupActions from '../components/FundGroupActions.vue'
@@ -25,6 +27,7 @@ import ListingSearch from '../components/ListingSearch.vue'
 import { useFundGroups } from '../composables/useFundGroups'
 import { useListingQuery } from '../composables/useListingQuery'
 import { fundGroupCardMapper } from '../utils/fundGroupCardMapper'
+import { NO_USERS_FOR_FUND_GROUP, hasNonSuperAdminUsers } from '../utils/fundGroupMembership'
 import type { FundGroupDto, FundGroupFormPayload } from '../types/fundGroup.types'
 
 const COLUMNS = [
@@ -39,6 +42,7 @@ const { canCreate } = useModulePermissions(MODULE_IDS.FundGroups)
 const { view, search, setView, setSearch } = useListingQuery()
 const {
   groups,
+  users,
   memberOptionsFor,
   loading,
   error,
@@ -70,6 +74,24 @@ const rows = computed(() =>
     group,
   })),
 )
+
+/** Super Admins do not count: without any other user there is nobody to group */
+const hasUsers = computed(() => hasNonSuperAdminUsers(users.value))
+/** Shown only once the users have loaded, so it never flashes or masks a load error */
+const showNoUsersNote = computed(
+  () => canCreate.value && !hasUsers.value && !loading.value && !error.value,
+)
+
+/** Loaded without a search and nothing came back */
+const hasNoGroups = computed(
+  () => !loading.value && !error.value && !search.value && groups.value.length === 0,
+)
+
+const hasList = useHasList({
+  isSettled: () => !loading.value && !error.value,
+  isEmpty: () => groups.value.length === 0,
+  isFiltered: () => Boolean(search.value),
+})
 
 const openCreate = (): void => {
   editingGroup.value = null
@@ -123,8 +145,8 @@ watch(search, fetchGroups)
     <div
       class="w-full overflow-hidden rounded-shr-12 border border-neutral-divider bg-neutral-surface shadow-shr-subtle"
     >
-      <ListingActions :view="view" @update:view="setView">
-        <template #search>
+      <ListingActions :view="view" :viewDisabled="!hasList" @update:view="setView">
+        <template v-if="hasList" #search>
           <ListingSearch
             :search="search"
             inputId="fund-group-search"
@@ -137,9 +159,18 @@ watch(search, fetchGroups)
           label="Create Fund Group"
           icon="pi pi-plus"
           variant="primary"
+          :disabled="!hasUsers"
           data-testid="create-fund-group"
           @click="openCreate"
         />
+        <template v-if="showNoUsersNote" #note>
+          <AppAlert
+            tone="info"
+            :message="NO_USERS_FOR_FUND_GROUP"
+            class="w-full"
+            data-testid="no-users-note"
+          />
+        </template>
       </ListingActions>
 
       <ListErrorState
@@ -149,25 +180,23 @@ watch(search, fetchGroups)
         @retry="fetchGroups"
       />
 
-      <EmptyState
-        v-else-if="!loading && groups.length === 0 && search"
-        title="No matching fund groups"
-        icon="pi pi-search"
-        actionLabel="Clear search"
-        actionIcon="pi pi-times"
-        :showAction="true"
-        data-testid="no-matching-fund-groups"
-        @action="setSearch('')"
-      />
+      <NoData v-else-if="hasNoGroups" />
 
-      <EmptyState
+      <NoData
         v-else-if="!loading && groups.length === 0"
-        title="No Fund Groups Found"
-        icon="pi pi-users"
-        actionLabel="Create Fund Group"
-        :showAction="canCreate"
-        @action="openCreate"
-      />
+        variant="no-results"
+        title="No matching fund groups"
+        data-testid="no-matching-fund-groups"
+      >
+        <template #action>
+          <AppButton
+            label="Clear search"
+            icon="pi pi-times"
+            variant="secondary"
+            @click="setSearch('')"
+          />
+        </template>
+      </NoData>
 
       <BaseTable
         v-else-if="view === 'table'"

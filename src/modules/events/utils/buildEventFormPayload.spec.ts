@@ -38,4 +38,14 @@ describe('buildEventFormPayload', () => {
     expect(payload.imageUrl).toBe('')
     expect(payload).not.toHaveProperty('removeIdentityImage')
   })
+
+  it('sends the approved request start and end times separately', () => {
+    const request = { id: '42', startTime: '14:00:00', endTime: '17:30:00', venue: 'Hall' }
+    const payload = buildEventFormPayload(values, true, request, 'create', 'committee-1')
+
+    expect(payload.startTime).toBe('14:00:00')
+    expect(payload.endTime).toBe('17:30:00')
+    expect(payload.startDate).toBe('2026-12-16T09:00:00.000Z')
+    expect(payload.endDate).toBe('2026-12-16T11:00:00.000Z')
+  })
 })

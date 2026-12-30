@@ -5,9 +5,9 @@ import type { ViewMode } from '@/shared/components/ViewModeToggle.vue'
 /**
  * A listing's action row, as on the Events page: an optional search box on the left (`#search`),
  * then on the right the Table/Card toggle and the Add or Create button from the default slot.
- * Without a button the toggle keeps its place.
+ * Without a button the toggle keeps its place. `#note` is a full-width message below the row.
  */
-defineProps<{ view: ViewMode }>()
+defineProps<{ view: ViewMode; viewDisabled?: boolean }>()
 
 const emit = defineEmits<{ (e: 'update:view', view: ViewMode): void }>()
 </script>
@@ -20,8 +20,13 @@ const emit = defineEmits<{ (e: 'update:view', view: ViewMode): void }>()
       <slot name="search" />
     </div>
     <div class="flex shrink-0 items-center gap-3" data-testid="listing-actions">
-      <ViewModeToggle :modelValue="view" @update:modelValue="(next) => emit('update:view', next)" />
+      <ViewModeToggle
+        :modelValue="view"
+        :disabled="viewDisabled"
+        @update:modelValue="(next) => emit('update:view', next)"
+      />
       <slot />
     </div>
+    <slot name="note" />
   </header>
 </template>

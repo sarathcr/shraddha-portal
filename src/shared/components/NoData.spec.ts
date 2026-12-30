@@ -10,7 +10,7 @@ describe('NoData', () => {
     const wrapper = mount(NoData)
     expect(wrapper.attributes('role')).toBe('status')
     expect(wrapper.attributes('data-variant')).toBe('empty')
-    expect(part(wrapper, 'title').text()).toBe('No data yet')
+    expect(part(wrapper, 'title').text()).toBe('No records found')
     // Empty states show a title only, never a description line
     expect(part(wrapper, 'description').exists()).toBe(false)
     expect(wrapper.find('.pi-inbox').exists()).toBe(true)

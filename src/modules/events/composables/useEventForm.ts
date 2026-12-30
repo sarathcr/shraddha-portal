@@ -2,6 +2,7 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { approvalApi } from '@/shared/constants'
 import type { ApiResponse } from '@/shared/types'
+import { parseWallClock } from '@/shared/utils/dateUtils'
 import type { EventFormData, EventType } from '@/modules/events/types/event.types'
 
 export interface ApprovedEventRequestOption {
@@ -47,8 +48,14 @@ const applyApprovedRequest = (
   setFieldValue('startTime', selectedRequest.startTime ?? selectedRequest.time)
   setFieldValue('endTime', selectedRequest.endTime ?? selectedRequest.time)
   setFieldValue('venue', selectedRequest.venue)
-  setFieldValue('startDate', selectedRequest.startDate ? new Date(selectedRequest.startDate) : null)
-  setFieldValue('endDate', selectedRequest.endDate ? new Date(selectedRequest.endDate) : null)
+  setFieldValue(
+    'startDate',
+    parseWallClock(selectedRequest.startDate, selectedRequest.startTime || '00:00'),
+  )
+  setFieldValue(
+    'endDate',
+    parseWallClock(selectedRequest.endDate, selectedRequest.endTime || '00:00'),
+  )
 }
 
 const stringValue = (record: Record<string, unknown>, ...keys: string[]): string => {

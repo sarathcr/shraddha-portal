@@ -20,6 +20,6 @@ const entries = computed(() => toHistoryEntries(props.request))
       </span>
     </template>
     <HistoryTimeline v-if="entries.length" :entries="entries" rich-description />
-    <p v-else class="font-poppins text-role-label text-neutral-text-muted">No history yet.</p>
+    <p v-else class="font-poppins text-role-label text-neutral-text-muted">No records found</p>
   </SectionCard>
 </template>

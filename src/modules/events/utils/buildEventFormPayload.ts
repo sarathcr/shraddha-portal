@@ -6,10 +6,9 @@ import type {
 
 interface ApprovedRequest {
   id: string
-  time: string
+  startTime?: string
+  endTime?: string
   venue: string
-  startDate?: string
-  endDate?: string
 }
 
 export const buildEventFormPayload = (
@@ -25,22 +24,15 @@ export const buildEventFormPayload = (
   eventTypeId: values.eventTypeId,
   requestId: isCustomEventType ? values.requestId || undefined : undefined,
   startTime: isCustomEventType
-    ? selectedRequest?.time || (values.startTime ?? '').trim()
+    ? selectedRequest?.startTime || (values.startTime ?? '').trim()
     : (values.startTime ?? '').trim(),
   endTime: isCustomEventType
-    ? selectedRequest?.time || (values.endTime ?? '').trim()
+    ? selectedRequest?.endTime || (values.endTime ?? '').trim()
     : (values.endTime ?? '').trim(),
   venue: isCustomEventType ? selectedRequest?.venue || values.venue.trim() : values.venue.trim(),
-  startDate: isCustomEventType
-    ? selectedRequest?.startDate || (values.startDate ? values.startDate.toISOString() : '')
-    : values.startDate
-      ? values.startDate.toISOString()
-      : '',
-  endDate: isCustomEventType
-    ? selectedRequest?.endDate || (values.endDate ? values.endDate.toISOString() : '')
-    : values.endDate
-      ? values.endDate.toISOString()
-      : '',
+  // Full UTC timestamps; a request's own dates carry no time, so the form's combined values are sent
+  startDate: values.startDate ? values.startDate.toISOString() : '',
+  endDate: values.endDate ? values.endDate.toISOString() : '',
   status: values.status as EventStatus,
   imageUrl: values.removeIdentityImage ? '' : values.imageUrl,
 })

@@ -22,6 +22,7 @@ import { toApprovalCard } from '@/modules/request-management/utils/requestCardMa
 import { useApprovalList } from '@/modules/request-management/composables/useApprovalList'
 
 const {
+  hasList,
   loading,
   error,
   totalRecords,
@@ -57,7 +58,7 @@ const onStatusTabChange = (value: string | number): void => {
     >
       <!-- Status filter, using the shared tab strip -->
       <AppTabs :value="selectedStatus" @update:value="onStatusTabChange">
-        <AppTabList :tabs="statusTabs" :selected-value="selectedStatus" />
+        <AppTabList :tabs="statusTabs" :selected-value="selectedStatus" :disabled="!hasList" />
       </AppTabs>
 
       <header
@@ -67,12 +68,13 @@ const onStatusTabChange = (value: string | number): void => {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
             <TableSearch
+              v-if="hasList"
               v-model="searchQuery"
               input-id="approval-search-input"
               placeholder="Search approvals"
               @search="applySearch"
             />
-            <AppFloatLabel variant="on" class="w-full sm:w-52 sm:shrink-0">
+            <AppFloatLabel v-if="hasList" variant="on" class="w-full sm:w-52 sm:shrink-0">
               <AppSelect
                 v-model="selectedRequester"
                 input-id="approval-requester-filter"
@@ -123,7 +125,7 @@ const onStatusTabChange = (value: string | number): void => {
               <label for="approver-role-select">Logged in as</label>
             </AppFloatLabel>
 
-            <ViewModeToggle v-model="viewMode" />
+            <ViewModeToggle v-model="viewMode" :disabled="!hasList" />
           </div>
         </div>
       </header>
@@ -140,8 +142,6 @@ const onStatusTabChange = (value: string | number): void => {
       <NoData
         v-else-if="!loading && filteredApprovals.length === 0"
         data-testid="empty-approvals-state"
-        title="No records found"
-        icon="pi pi-inbox"
       />
 
       <!-- Table View -->

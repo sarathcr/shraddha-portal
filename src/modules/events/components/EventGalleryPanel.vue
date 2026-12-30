@@ -272,8 +272,6 @@ watch(images, (currentImages) => {
     <NoData
       v-if="!loading && !uploading && images.length === 0"
       bordered
-      icon="pi pi-images"
-      title="No images uploaded yet"
       data-testid="event-gallery-empty"
     />
     <div v-if="!(loading && !uploading) && (images.length > 0 || uploading)">

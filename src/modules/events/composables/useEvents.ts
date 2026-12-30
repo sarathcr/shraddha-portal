@@ -20,11 +20,16 @@ import {
 
 const EVENT_STATUS_TABS: { value: string; title: string; testId: string }[] = [
   { value: 'All', title: 'All', testId: 'filter-status-all' },
+  { value: 'Pending', title: 'Pending', testId: 'filter-status-pending' },
   { value: 'Scheduled', title: 'Scheduled', testId: 'filter-status-scheduled' },
+  { value: 'Postponed', title: 'Postponed', testId: 'filter-status-postponed' },
   { value: 'Ongoing', title: 'Ongoing', testId: 'filter-status-ongoing' },
   { value: 'Completed', title: 'Completed', testId: 'filter-status-completed' },
   { value: 'Cancelled', title: 'Cancelled', testId: 'filter-status-cancelled' },
 ]
+const READ_ONLY_EVENT_STATUS_TABS = EVENT_STATUS_TABS.filter(
+  ({ value }) => !['Pending', 'Postponed', 'Cancelled'].includes(value),
+)
 
 const EVENT_COLUMNS: ColumnDef[] = [
   { key: 'name', label: 'Event Name', sortable: true },
@@ -56,8 +61,7 @@ const buildFilterMap = (
   selectedStatus: 'All' | Event['status'],
 ): Record<string, string> => {
   const filterMap: Record<string, string> = { ...initialFilters }
-  const trimmedSearch = appliedSearch.trim()
-  if (trimmedSearch) filterMap.search = trimmedSearch
+  if (appliedSearch.trim()) filterMap.search = appliedSearch.trim()
   if (selectedStatus !== 'All') filterMap.status = selectedStatus
   return filterMap
 }
@@ -266,7 +270,7 @@ const createAdvancedEventFilters = () => {
   return { values, visible, fields, loading, loadEventTypes }
 }
 
-const createEventState = (initialFilters: Record<string, string>) => {
+const createEventState = (initialFilters: Record<string, string>, readOnly: boolean) => {
   const refs = createListRefs()
   const loadPage = createListLoadPage(initialFilters, refs)
   const actions = createListActions(loadPage, refs)
@@ -302,7 +306,7 @@ const createEventState = (initialFilters: Record<string, string>) => {
     ...refs,
     ...actions,
     retry: loadPage,
-    statusTabs: EVENT_STATUS_TABS,
+    statusTabs: readOnly ? READ_ONLY_EVENT_STATUS_TABS : EVENT_STATUS_TABS,
     columns: EVENT_COLUMNS,
     filteredEvents,
     tableRows: computed(() => formatEventRows(filteredEvents.value)),
@@ -315,8 +319,11 @@ const createEventState = (initialFilters: Record<string, string>) => {
   }
 }
 
-export function useEvents(initialFilters: Record<string, string> = {}): UseEventsReturn {
-  const state = createEventState(initialFilters)
+export function useEvents(
+  initialFilters: Record<string, string> = {},
+  options: { readOnly?: boolean } = {},
+): UseEventsReturn {
+  const state = createEventState(initialFilters, options.readOnly === true)
   return {
     ...state,
     totalRecords: computed(() => state.totalRecords.value),

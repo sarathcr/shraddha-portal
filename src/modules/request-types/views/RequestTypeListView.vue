@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MODULE_IDS } from '@/core/permissions/moduleIds'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   AppBadge,
   AppButton,
@@ -35,6 +35,10 @@ const {
   historySubject,
   showHistory,
 } = useRequestTypeHistory()
+
+const hasNoTypes = computed(
+  () => !loading.value && !loadError.value && rows.value.length === 0 && totalRecords.value === 0,
+)
 
 const columns: ColumnDef[] = [
   { label: 'Name', key: 'name' },
@@ -126,7 +130,21 @@ watch([formVisible, deleteVisible], ([form, del]) => {
         :loading="deleting"
         @confirm="confirmDelete"
       />
+      <header
+        v-if="canCreate"
+        class="flex min-h-[72px] items-center justify-end border-b border-neutral-divider p-4 sm:px-6"
+      >
+        <AppButton
+          label="Create Request Type"
+          icon="pi pi-plus"
+          data-testid="create-request-type"
+          @click="openCreate"
+        />
+      </header>
+      <NoData v-if="hasNoTypes" />
+      <!-- Hidden, not removed: the table requests its first page when it mounts -->
       <BaseTable
+        v-show="!hasNoTypes"
         class="request-types-table"
         :columns="columns"
         :rows="rows"
@@ -136,16 +154,6 @@ watch([formVisible, deleteVisible], ([form, del]) => {
         :paginator="true"
         @lazy:load="onLazyLoad"
       >
-        <template #table-header>
-          <div class="flex w-full min-w-0 items-center justify-end">
-            <AppButton
-              v-if="canCreate"
-              label="Create Request Type"
-              icon="pi pi-plus"
-              @click="openCreate"
-            />
-          </div>
-        </template>
         <template #empty>
           <div
             v-if="loadError"
@@ -154,7 +162,7 @@ watch([formVisible, deleteVisible], ([form, del]) => {
           >
             {{ loadError }}
           </div>
-          <NoData v-else icon="pi pi-list" title="No request types yet" />
+          <NoData v-else />
         </template>
         <template #body-description="{ row }">
           <TruncatedText :text="row.description?.trim() || '-'" />

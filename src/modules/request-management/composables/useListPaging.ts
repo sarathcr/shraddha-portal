@@ -123,6 +123,7 @@ export function useServerList(
     ...paging,
     retry: paging.fetchPage,
     searchQuery,
+    appliedSearch,
     applySearch,
     selectedStatus,
     selectedRequester,

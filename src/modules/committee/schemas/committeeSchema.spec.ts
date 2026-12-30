@@ -10,8 +10,7 @@ const base = {
   executiveMembers: [member(4)],
 }
 const others = [{ startDate: new Date(y - 2, 3, 1), endDate: new Date(y, 2, 31) }]
-const valid = (v: object, edit = false, periods = others) =>
-  committeeSchema(edit, periods).isValid({ ...base, ...v })
+const valid = (v: object, periods = others) => committeeSchema(periods).isValid({ ...base, ...v })
 
 describe('committeeSchema', () => {
   it('accepts exactly three core members', async () => {
@@ -26,11 +25,14 @@ describe('committeeSchema', () => {
       false,
     )
   })
+  it('requires a start date', async () => {
+    expect(await valid({ startDate: null })).toBe(false)
+  })
   it('rejects overlapping periods, including shared boundary dates', async () => {
-    expect(await valid({ startDate: new Date(y - 1, 0, 1) }, true)).toBe(false)
-    expect(
-      await valid({ startDate: new Date(y, 2, 31), endDate: new Date(y + 1, 2, 31) }, true),
-    ).toBe(false)
+    expect(await valid({ startDate: new Date(y - 1, 0, 1) })).toBe(false)
+    expect(await valid({ startDate: new Date(y, 2, 31), endDate: new Date(y + 1, 2, 31) })).toBe(
+      false,
+    )
   })
   it('requires the end year to be exactly one more than the start year', async () => {
     expect(await valid({ endDate: new Date(y + 2, 3, 1) })).toBe(false)
@@ -48,7 +50,7 @@ describe('committeeSchema', () => {
   })
   it('does not flag a committee against itself when its own period is excluded', async () => {
     expect(
-      await valid({ startDate: new Date(y - 2, 3, 1), endDate: new Date(y - 1, 3, 1) }, true, []),
+      await valid({ startDate: new Date(y - 2, 3, 1), endDate: new Date(y - 1, 3, 1) }, []),
     ).toBe(true)
   })
 })

@@ -2,14 +2,13 @@
 import { onMounted, ref } from 'vue'
 import {
   AppAlert,
-  AppButton,
   AppSkeleton,
   AppTabList,
   AppTabPanel,
   AppTabPanels,
   AppTabs,
   AppToast,
-  EmptyState,
+  NoData,
   PageLayout,
 } from '@/shared/components'
 import CommitteeSelect from '../components/CommitteeSelect.vue'
@@ -81,24 +80,22 @@ onMounted(selection.load)
       title="Unable to load committees"
       :message="committeesError"
       data-testid="committee-error"
-    >
-      <template #actions>
-        <AppButton
-          label="Retry"
-          icon="pi pi-refresh"
-          variant="secondary"
-          size="small"
-          @click="selection.retry"
-        />
-      </template>
-    </AppAlert>
-
-    <EmptyState
-      v-else-if="committeesLoaded && !committees.length"
-      title="No committees found"
-      icon="pi pi-users"
-      data-testid="no-committee"
     />
+
+    <div
+      v-else-if="committeesLoaded && !committees.length"
+      class="w-full overflow-hidden rounded-shr-12 border border-neutral-divider bg-neutral-surface shadow-shr-subtle"
+      data-testid="no-committee"
+    >
+      <div class="border-b border-neutral-divider p-4 sm:px-6">
+        <AppAlert
+          tone="info"
+          message="A committee is required to manage fund collections."
+          data-testid="committee-required-note"
+        />
+      </div>
+      <NoData />
+    </div>
 
     <AppSkeleton v-else-if="!selectedCommittee" height="20rem" data-testid="committee-loading" />
 

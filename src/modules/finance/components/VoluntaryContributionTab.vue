@@ -8,7 +8,7 @@ import {
   AppCardGrid,
   BaseTable,
   ConfirmDialog,
-  EmptyState,
+  NoData,
   HistoryDrawer,
   TruncatedText,
 } from '@/shared/components'
@@ -67,7 +67,7 @@ const deleteVisible = computed({
   },
 })
 
-const { items, loading, error, fetch, save, remove } = useVoluntaryContributions(
+const { items, loading, error, save, remove } = useVoluntaryContributions(
   computed(() => props.committee.id),
   () => {
     dialogVisible.value = false
@@ -138,27 +138,25 @@ const onDeleteConfirm = async (): Promise<void> => {
     />
   </ListingActions>
 
-  <ListErrorState v-if="error" :message="error" test-id="voluntary-error" @retry="fetch" />
+  <ListErrorState v-if="error" :message="error" test-id="voluntary-error" :showRetry="false" />
 
-  <EmptyState
+  <NoData
     v-else-if="!loading && items.length === 0 && search"
+    variant="no-results"
     title="No matching voluntary contributions"
-    icon="pi pi-search"
-    actionLabel="Clear search"
-    actionIcon="pi pi-times"
-    :showAction="true"
     data-testid="no-matching-voluntary"
-    @action="emit('update:search', '')"
-  />
+  >
+    <template #action>
+      <AppButton
+        label="Clear search"
+        icon="pi pi-times"
+        variant="secondary"
+        @click="emit('update:search', '')"
+      />
+    </template>
+  </NoData>
 
-  <EmptyState
-    v-else-if="!loading && items.length === 0"
-    title="No Voluntary Contributions"
-    icon="pi pi-wallet"
-    actionLabel="Add Voluntary Contribution"
-    :showAction="canCreate"
-    @action="openForm(null)"
-  />
+  <NoData v-else-if="!loading && items.length === 0" />
 
   <BaseTable
     v-else-if="view === 'table'"

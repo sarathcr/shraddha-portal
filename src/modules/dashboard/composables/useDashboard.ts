@@ -1,5 +1,5 @@
 import { reactive, type Ref, ref } from 'vue'
-import { DASHBOARD_ACTIVITY_LIMIT } from '../config/dashboardPermissions'
+import { DASHBOARD_ACTIVITY_LIMIT } from '../config/dashboardConfig'
 import { dashboardService } from '../services/dashboard.services'
 import type {
   DashboardActivityDto,

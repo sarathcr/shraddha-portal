@@ -9,16 +9,12 @@ withDefaults(
     description?: string
     status: WidgetStatus
     error?: string | null
-    emptyTitle?: string
-    emptyIcon?: string
     /** Height of the loading skeleton, in rem, so the card does not jump when data arrives */
     skeletonHeight?: string
   }>(),
   {
     description: undefined,
     error: null,
-    emptyTitle: 'Nothing to show yet',
-    emptyIcon: 'pi pi-inbox',
     skeletonHeight: '14rem',
   },
 )
@@ -56,13 +52,7 @@ defineEmits<{ (e: 'retry'): void }>()
       />
     </div>
 
-    <NoData
-      v-else-if="status === 'empty'"
-      size="sm"
-      :icon="emptyIcon"
-      :title="emptyTitle"
-      data-testid="widget-empty"
-    />
+    <NoData v-else-if="status === 'empty'" size="sm" data-testid="widget-empty" />
 
     <slot v-else />
   </SectionCard>

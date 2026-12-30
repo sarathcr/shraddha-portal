@@ -12,6 +12,8 @@ const svc = vi.hoisted(() => ({
   getTournaments: vi.fn(),
 }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+const session = vi.hoisted(() => ({ userRoles: ['Staff'] }))
+vi.mock('@/core/permissions/permissionStore', () => ({ usePermissionStore: () => session }))
 vi.mock('@/core/permissions/permissionChecker', () => ({
   // Grants are written as `Name:ACTION`; the checker receives module IDs
   canPerformAction: (id: string, p: string) =>
@@ -46,6 +48,7 @@ const mountView = () =>
 
 beforeEach(() => {
   granted.set = new Set(ALL)
+  session.userRoles = ['Staff']
   vi.stubEnv('VITE_USE_MOCK_API', 'true')
   svc.getSummary.mockResolvedValue(summary)
   svc.getFinanceTrends.mockResolvedValue({
@@ -75,13 +78,46 @@ describe('DashboardView', () => {
     expect(text).not.toContain('Live')
   })
 
-  it('hides finance cards and does not request finance data without Finance READ', async () => {
-    granted.set = new Set(ALL.filter((p) => !p.startsWith('Finance')))
+  it.each([
+    ['Events:READ', ['Total Events', 'Recent Events']],
+    ['Finance:READ', ['Total Funds', 'Financial Stream']],
+    ['RolesAndAccess:READ', ['Active Members']],
+    ['Approvals:APPROVEREJECT', ['Pending Reviews']],
+  ])('shows only the cards %s allows', async (grant, shown) => {
+    const titles = [
+      'Total Events',
+      'Recent Events',
+      'Total Funds',
+      'Financial Stream',
+      'Active Members',
+      'Pending Reviews',
+    ]
+    granted.set = new Set(['Dashboard:READ', grant])
     const wrapper = mountView()
     await flushPromises()
-    expect(wrapper.text()).not.toContain('Total Funds')
-    expect(wrapper.text()).not.toContain('Financial Stream')
-    expect(svc.getFinanceTrends).not.toHaveBeenCalled()
+    expect(titles.filter((title) => wrapper.text().includes(title))).toEqual(shown)
+    expect(svc.getFinanceTrends).toHaveBeenCalledTimes(grant === 'Finance:READ' ? 1 : 0)
+    expect(svc.getEvents).toHaveBeenCalledTimes(grant === 'Events:READ' ? 1 : 0)
+  })
+
+  it('shows Recent Activity and requests no module data with only Dashboard READ', async () => {
+    granted.set = new Set(['Dashboard:READ'])
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('Recent Activity')
+    expect(wrapper.text()).not.toContain('Key figures')
+    expect(svc.getActivities).toHaveBeenCalledTimes(1)
+    for (const fn of [svc.getSummary, svc.getEvents, svc.getFinanceTrends])
+      expect(fn).not.toHaveBeenCalled()
+  })
+
+  it('hides Recent Activity from a user who is only a Normal User', async () => {
+    session.userRoles = ['Normal User']
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('Total Events')
+    expect(wrapper.text()).not.toContain('Recent Activity')
+    expect(svc.getActivities).not.toHaveBeenCalled()
   })
 
   it('shows View All on Recent Activity only with Dashboard READ', async () => {
@@ -99,15 +135,6 @@ describe('DashboardView', () => {
     expect(viewAll(denied)).toHaveLength(0)
   })
 
-  it('shows an empty state and requests nothing without permissions', async () => {
-    granted.set = new Set()
-    const wrapper = mountView()
-    await flushPromises()
-    expect(wrapper.text()).toContain('Permission denied')
-    expect(wrapper.text()).not.toContain('Contact your administrator.')
-    expect(svc.getSummary).not.toHaveBeenCalled()
-  })
-
   it('a failing widget shows Retry while the others keep their data', async () => {
     svc.getEvents.mockRejectedValue(new Error('Events down'))
     const wrapper = mountView()
@@ -120,7 +147,7 @@ describe('DashboardView', () => {
     await flushPromises()
     expect(svc.getEvents).toHaveBeenCalledTimes(2)
     expect(svc.getSummary).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('No events registered yet')
+    expect(wrapper.text()).toContain('No records found')
   })
 
   it('requests tournaments in mock mode, and shows Coming Soon without requesting otherwise', async () => {

@@ -299,6 +299,36 @@ describe('CommitteeForm submit payload', () => {
     expect(state.handleEdit).not.toHaveBeenCalled()
   })
 
+  it('edits both dates of an active committee, and locks both while it is inactive', async () => {
+    state.handleEdit.mockResolvedValue({ id: 'c1' })
+    const wrapper = mountForm({
+      id: 'c1',
+      year: '2026-2027',
+      startDate: '01-04-2026',
+      endDate: '01-04-2027',
+      isActive: true,
+      coreMembers: ['1', '2', '3'].map((n) => ({ roleId: `r${n}`, userId: `u${n}` })),
+      executiveMembers: [{ roleId: 'r5', userId: 'u5' }],
+    })
+    await flushPromises()
+    const pickers = () => wrapper.findAllComponents({ name: 'DatePicker' })
+    const locked = () => pickers().map((picker) => picker.props('disabled'))
+    expect(locked()).toEqual([false, false])
+
+    pickers()[0].vm.$emit('update:modelValue', new Date(2026, 4, 1))
+    pickers()[1].vm.$emit('update:modelValue', new Date(2027, 4, 1))
+    await flushPromises()
+    await submit(wrapper)
+    expect(state.handleEdit.mock.calls[0][0]).toMatchObject({
+      startDate: '01-05-2026',
+      endDate: '01-05-2027',
+    })
+
+    wrapper.findComponent({ name: 'ToggleSwitch' }).vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(locked()).toEqual([true, true])
+  })
+
   it('submits the edit payload with the derived year', async () => {
     state.handleEdit.mockResolvedValue({ id: 'c1' })
     const wrapper = mountForm({

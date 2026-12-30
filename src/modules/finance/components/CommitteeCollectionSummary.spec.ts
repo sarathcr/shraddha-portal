@@ -91,17 +91,13 @@ describe('CommitteeCollectionSummary', () => {
     expect(fundCollectionService.getSummary).toHaveBeenLastCalledWith('c-2025')
   })
 
-  it('shows one inline error with Retry in place of the cards', async () => {
-    vi.mocked(fundCollectionService.getSummary)
-      .mockRejectedValueOnce(new Error('Down'))
-      .mockResolvedValue(summary())
+  it('shows one inline error without Retry in place of the cards', async () => {
+    vi.mocked(fundCollectionService.getSummary).mockRejectedValueOnce(new Error('Down'))
     const wrapper = mountSummary()
     await flushPromises()
     expect(wrapper.get('.alert').text()).toContain('Down')
     expect(wrapper.find('[data-testid="committee-summary"]').exists()).toBe(false)
-    await wrapper.get('.alert button').trigger('click')
-    await flushPromises()
-    expect(cardText(wrapper, 'total')).toContain('₹25,500.00')
+    expect(wrapper.find('.alert button').exists()).toBe(false)
   })
 
   it('ignores a stale response after the committee changed', async () => {

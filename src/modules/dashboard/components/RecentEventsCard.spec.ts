@@ -47,7 +47,7 @@ describe('RecentEventsCard', () => {
   })
 
   it('shows the empty state', () => {
-    expect(mountCard({ events: [], status: 'empty' }).text()).toContain('No events registered yet')
+    expect(mountCard({ events: [], status: 'empty' }).text()).toContain('No records found')
   })
 
   it('shows an error with Retry that emits retry', async () => {

@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { MODULE_IDS } from '@/core/permissions/moduleIds'
 import { computed, onMounted, ref } from 'vue'
-import {
-  AccordionRow,
-  AppAlert,
-  AppBadge,
-  AppButton,
-  AppSkeleton,
-  EmptyState,
-} from '@/shared/components'
+import { AppAlert, AppBadge, AppSkeleton, NoData } from '@/shared/components'
 import { useModulePermissions } from '@/shared/composables/useModulePermissions'
 import CommitteeSelect from './CommitteeSelect.vue'
 import MonthlyCollectionSettingsForm from './MonthlyCollectionSettingsForm.vue'
@@ -18,9 +11,8 @@ import { amountLockedNotice, earliestUpcomingCommittee } from '../utils/committe
 import { formatRupees } from '../utils/collectionDisplay'
 
 /**
- * Settings › General › Monthly Collection, as one accordion: expanded by default, with the
- * selected committee's amount in the header. The body stays mounted while collapsed, so the
- * committee and unsaved input survive.
+ * Settings › General › Monthly Collection: a section with the selected committee's amount
+ * in the header and the committee picker and amount form below.
  */
 // Defaults to the earliest upcoming committee: the only kind whose amount can still be set
 const selection = useCommitteeSelection({ preferDefault: earliestUpcomingCommittee })
@@ -46,7 +38,6 @@ const onSave = async (amount: number): Promise<void> => {
   if (message) formRef.value?.setFieldError(message)
 }
 
-const expanded = ref(true)
 const badge = computed(() => {
   if (!settings.value) return null
   const amount = settings.value.monthlyAmountPerMember
@@ -55,111 +46,85 @@ const badge = computed(() => {
     : { label: `${formatRupees(amount)} / member`, tone: 'brand' as const }
 })
 
+const noCommittees = computed(
+  () => !selection.error.value && selection.loaded.value && !committees.value.length,
+)
+
 onMounted(selection.load)
 </script>
 
 <template>
-  <AccordionRow
-    :expanded="expanded"
-    panelId="monthly-collection-settings-panel"
-    :toggleLabel="`Monthly Collection, ${badge?.label ?? 'loading'}`"
-    panelLabel="Monthly Collection settings"
-    keepMounted
+  <div v-if="noCommittees">
+    <AppAlert
+      tone="info"
+      message="A committee is required to set the monthly collection amount."
+      data-testid="committee-required-note"
+    />
+    <NoData data-testid="no-committee" />
+  </div>
+  <section
+    v-else
+    class="flex flex-col gap-shr-lg font-poppins"
+    aria-labelledby="monthly-collection-settings-title"
     data-testid="monthly-collection-settings"
-    @toggle="expanded = !expanded"
   >
-    <template #header="{ expanded: open }">
-      <span class="flex w-full flex-wrap items-center gap-shr-md font-poppins">
-        <span
-          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-primary-light text-brand-primary"
-          aria-hidden="true"
-        >
-          <i class="pi pi-wallet"></i>
-        </span>
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="text-role-body font-semibold text-neutral-text">Monthly Collection</span>
-          <span class="text-role-caption text-neutral-text-muted">
-            Amount each member contributes per month, per committee year
-          </span>
-        </span>
-        <AppBadge
-          v-if="badge"
-          :value="badge.label"
-          :tone="badge.tone"
-          data-testid="monthly-amount-badge"
-        />
-        <i
-          class="pi text-neutral-text-muted"
-          :class="open ? 'pi-chevron-up' : 'pi-chevron-down'"
-          aria-hidden="true"
-        ></i>
-      </span>
-    </template>
-
-    <div class="flex flex-col gap-shr-lg">
-      <AppAlert
-        v-if="selection.error.value"
-        tone="error"
-        title="Unable to load committees"
-        :message="selection.error.value"
-        data-testid="committee-error"
+    <header class="flex w-full flex-wrap items-center gap-shr-md">
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-primary-light text-brand-primary"
+        aria-hidden="true"
       >
-        <template #actions>
-          <AppButton
-            label="Retry"
-            icon="pi pi-refresh"
-            variant="secondary"
-            size="small"
-            @click="selection.retry"
-          />
-        </template>
-      </AppAlert>
-
-      <EmptyState
-        v-else-if="selection.loaded.value && !committees.length"
-        title="No committees found"
-        icon="pi pi-users"
-        data-testid="no-committee"
+        <i class="pi pi-wallet"></i>
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col">
+        <h2
+          id="monthly-collection-settings-title"
+          class="text-role-body font-semibold text-neutral-text"
+        >
+          Monthly Collection
+        </h2>
+        <span class="text-role-caption text-neutral-text-muted">
+          Amount each member contributes per month, per committee year
+        </span>
+      </span>
+      <AppBadge
+        v-if="badge"
+        :value="badge.label"
+        :tone="badge.tone"
+        data-testid="monthly-amount-badge"
       />
+    </header>
 
-      <template v-else>
-        <CommitteeSelect
-          :committees="committees"
-          :modelValue="selectedCommitteeId"
-          :loading="selection.loading.value"
-          @update:modelValue="selectCommittee"
-        />
-        <AppAlert
-          v-if="lockedNotice"
-          tone="info"
-          :message="lockedNotice"
-          data-testid="amount-locked-notice"
-        />
-        <AppAlert v-if="error" tone="error" :message="error" data-testid="settings-error">
-          <template #actions>
-            <AppButton
-              label="Retry"
-              icon="pi pi-refresh"
-              variant="secondary"
-              size="small"
-              @click="settingsState.load"
-            />
-          </template>
-        </AppAlert>
-        <AppSkeleton
-          v-else-if="loading || !settings"
-          height="6rem"
-          data-testid="settings-loading"
-        />
-        <MonthlyCollectionSettingsForm
-          v-else
-          ref="formRef"
-          :settings="settings"
-          :canUpdate="canUpdate"
-          :saving="saving"
-          @save="onSave"
-        />
-      </template>
-    </div>
-  </AccordionRow>
+    <AppAlert
+      v-if="selection.error.value"
+      tone="error"
+      title="Unable to load committees"
+      :message="selection.error.value"
+      data-testid="committee-error"
+    />
+
+    <template v-else>
+      <CommitteeSelect
+        :committees="committees"
+        :modelValue="selectedCommitteeId"
+        :loading="selection.loading.value"
+        @update:modelValue="selectCommittee"
+      />
+      <AppAlert
+        v-if="lockedNotice"
+        tone="info"
+        :message="lockedNotice"
+        data-testid="amount-locked-notice"
+      />
+      <AppAlert v-if="error" tone="error" :message="error" data-testid="settings-error" />
+      <AppSkeleton v-else-if="loading || !settings" height="6rem" data-testid="settings-loading" />
+      <MonthlyCollectionSettingsForm
+        v-else
+        ref="formRef"
+        :settings="settings"
+        :canUpdate="canUpdate"
+        :saving="saving"
+        @save="onSave"
+      />
+    </template>
+  </section>
 </template>

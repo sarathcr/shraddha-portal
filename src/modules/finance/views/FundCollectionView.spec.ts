@@ -188,7 +188,7 @@ describe('FundCollectionView', () => {
   it('shows the not-started empty state before the committee period', async () => {
     resetMockFundCollections(new Date(2026, 1, 1))
     const { wrapper } = await mountFinance(URL)
-    expect(wrapper.text()).toContain('No months to show yet')
+    expect(wrapper.text()).toContain('No records found')
     expect(wrapper.text()).not.toContain('Monthly contributions start on Apr 1, 2026.')
   })
 
@@ -197,23 +197,36 @@ describe('FundCollectionView', () => {
     const { fundCollectionService } = await import('../services/fundCollectionService')
     const monthly = vi.spyOn(fundCollectionService, 'getMonthly')
     const { wrapper } = await mountFinance(URL)
-    expect(wrapper.find('[data-testid="no-committee"]').text()).toContain('No committees found')
-    expect(wrapper.text()).not.toContain('Create a committee to start collecting funds.')
+    expect(wrapper.get('[data-testid="no-committee"] [data-testid="no-data"]').text()).toBe(
+      'No records found',
+    )
+    expect(wrapper.get('[data-testid="committee-required-note"]').text()).toBe(
+      'A committee is required to manage fund collections.',
+    )
     expect(wrapper.find('[data-testid="collection-tabs"]').exists()).toBe(false)
     expect(monthly).not.toHaveBeenCalled()
   })
 
-  it('shows the committee error with Retry in place of the tabs', async () => {
-    const list = vi
-      .spyOn(financeCommitteeService, 'listCommittees')
-      .mockRejectedValueOnce(new Error('Network down'))
+  it('shows the committee error without Retry in place of the tabs', async () => {
+    vi.spyOn(financeCommitteeService, 'listCommittees').mockRejectedValueOnce(
+      new Error('Network down'),
+    )
     const { wrapper } = await mountFinance(URL)
     expect(wrapper.find('[data-testid="committee-error"]').text()).toContain('Network down')
     expect(wrapper.find('[data-testid="collection-tabs"]').exists()).toBe(false)
-    await wrapper.find('[data-testid="committee-error"] button').trigger('click')
-    await settle()
-    expect(list).toHaveBeenCalledTimes(2)
-    expect(wrapper.find('[data-testid="collection-tabs"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="committee-error"] button').exists()).toBe(false)
+  })
+
+  it.each([
+    ['monthly', 'getMonthly'],
+    ['voluntary', 'getVoluntary'],
+  ] as const)('shows the %s listing error without Retry', async (tab, method) => {
+    const { fundCollectionService } = await import('../services/fundCollectionService')
+    vi.spyOn(fundCollectionService, method).mockRejectedValueOnce(new Error('Down'))
+    const { wrapper } = await mountFinance(`${URL}?tab=${tab}`)
+    const error = wrapper.get(`[data-testid="${tab}-error"]`)
+    expect(error.text()).toContain('Down')
+    expect(error.find('button').exists()).toBe(false)
   })
 
   it('creates a voluntary contribution for the Active committee', async () => {
@@ -295,7 +308,7 @@ describe('FundCollectionView', () => {
 
   it('shows the voluntary empty state, with Create only when allowed', async () => {
     const { wrapper } = await mountFinance(`${URL}?tab=voluntary&committeeId=committee-2024`)
-    expect(wrapper.text()).toContain('No Voluntary Contributions')
+    expect(wrapper.text()).toContain('No records found')
     expect(wrapper.findAll('button').some((b) => b.text() === 'Add Voluntary Contribution')).toBe(
       false,
     )

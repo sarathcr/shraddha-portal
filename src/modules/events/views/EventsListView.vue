@@ -6,6 +6,7 @@ import {
   AppToast,
   BaseTable,
   ConfirmDialog,
+  NoData,
   PageLayout,
   RecordActionMenu,
   TruncatedText,
@@ -17,6 +18,8 @@ import {
   AdvancedFilter,
   AdvancedFilterButton,
 } from '@/shared/components'
+import { useHasList } from '@/shared/composables/useHasList'
+import { countActiveFilters } from '@/shared/composables/useAdvancedFilter'
 import EventCommitteeSelector from '../components/EventCommitteeSelector.vue'
 import EventsCardGrid from '../components/EventsCardGrid.vue'
 import { useEventsListView } from '../composables/useEventsListView'
@@ -65,6 +68,15 @@ const {
   advancedFilterLoading,
   applyAdvancedFilters,
 } = useEventsListView()
+
+const hasList = useHasList({
+  isSettled: () => !loading.value && !committeesLoading.value && !error.value,
+  isEmpty: () => filteredEvents.value.length === 0 && totalRecords.value === 0,
+  isFiltered: () =>
+    Boolean(searchQuery.value.trim()) ||
+    selectedStatus.value !== 'All' ||
+    countActiveFilters(advancedFilterFields.value, advancedFilterValues.value) > 0,
+})
 </script>
 
 <template>
@@ -98,7 +110,7 @@ const {
           class="block w-full"
           @update:value="onStatusTabChange"
         >
-          <AppTabList :tabs="statusTabs" :selected-value="selectedStatus" />
+          <AppTabList :tabs="statusTabs" :selected-value="selectedStatus" :disabled="!hasList" />
         </AppTabs>
       </div>
 
@@ -108,6 +120,7 @@ const {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
             <TableSearch
+              v-if="hasList"
               v-model="searchQuery"
               input-id="event-search-input"
               placeholder="Search events"
@@ -117,11 +130,12 @@ const {
 
           <div class="flex shrink-0 items-center gap-3 self-end sm:self-auto">
             <AdvancedFilterButton
+              v-if="hasList"
               :fields="advancedFilterFields"
               :model-value="advancedFilterValues"
               @click="advancedFilterVisible = true"
             />
-            <ViewModeToggle v-model="viewMode" />
+            <ViewModeToggle v-model="viewMode" :disabled="!hasList" />
 
             <AppButton
               v-if="canCreate"
@@ -160,20 +174,10 @@ const {
         @retry="retry"
       />
 
-      <div
+      <NoData
         v-else-if="!(loading || committeesLoading) && filteredEvents.length === 0"
         data-testid="empty-events-state"
-        class="flex flex-col items-center justify-center py-16 px-shr-md text-center"
-      >
-        <div
-          class="flex size-14 items-center justify-center rounded-full bg-brand-primary-light text-brand-primary mb-3"
-        >
-          <i class="pi pi-calendar-times text-2xl" aria-hidden="true"></i>
-        </div>
-        <h3 class="font-poppins text-role-card-title font-semibold text-neutral-text">
-          No events found
-        </h3>
-      </div>
+      />
 
       <div v-else-if="viewMode === 'table'" data-testid="events-table-wrapper">
         <BaseTable

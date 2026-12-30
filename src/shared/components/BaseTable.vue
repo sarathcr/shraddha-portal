@@ -133,7 +133,7 @@ const tableBodyClass = '!px-4 !py-4 !text-neutral-text sm:first:!pl-4 sm:last:!p
     >
       <template #empty>
         <slot name="empty">
-          <NoData title="No records found" />
+          <NoData />
         </slot>
       </template>
 

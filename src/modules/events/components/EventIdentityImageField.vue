@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import bannerImage from '@/assets/events/event-detail-banner.jpg'
 import {
   EVENT_IMAGE_ACCEPT,
   readEventImagePreview,
@@ -12,6 +13,10 @@ const emit = defineEmits<{ fileChanged: [file: File | null] }>()
 
 const input = ref<HTMLInputElement | null>(null)
 const error = ref<string | null>(null)
+const failedPreview = ref('')
+const visiblePreview = computed(() =>
+  preview.value && preview.value !== failedPreview.value ? preview.value : '',
+)
 
 const props = defineProps<{
   name: string
@@ -37,6 +42,7 @@ const handleFile = async (event: globalThis.Event): Promise<void> => {
   }
   error.value = null
   removed.value = false
+  failedPreview.value = ''
   emit('fileChanged', file)
   processing.value = true
   try {
@@ -49,6 +55,7 @@ const handleFile = async (event: globalThis.Event): Promise<void> => {
 const remove = (): void => {
   if (busy.value) return
   preview.value = ''
+  failedPreview.value = ''
   removed.value = true
   emit('fileChanged', null)
   error.value = null
@@ -67,18 +74,21 @@ const remove = (): void => {
         class="relative min-h-52 w-full overflow-hidden rounded-shr-12 border border-neutral-divider"
       >
         <img
-          v-if="preview"
-          :src="preview"
+          v-if="visiblePreview"
+          :src="visiblePreview"
           alt="Event banner preview"
           class="absolute inset-0 h-full w-full object-cover"
+          @error="failedPreview = visiblePreview"
         />
-        <div
+        <img
           v-else
-          data-testid="event-image-banner-gradient"
-          class="absolute inset-0 bg-gradient-to-br from-brand-primary via-[#334155] to-[#111827]"
+          :src="bannerImage"
+          alt=""
+          data-testid="event-image-banner-default"
+          class="absolute inset-0 h-full w-full object-cover object-right"
         />
         <div
-          v-if="preview"
+          v-if="visiblePreview"
           class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/20"
         />
         <div class="absolute right-4 top-4 z-10 flex items-center gap-2">
@@ -123,7 +133,7 @@ const remove = (): void => {
             <i class="pi pi-trash" aria-hidden="true" />
           </button>
         </div>
-        <div v-if="!preview" class="absolute inset-x-0 bottom-0 z-10 p-5 text-white sm:p-7">
+        <div v-if="!visiblePreview" class="absolute inset-x-0 bottom-0 z-10 p-5 text-white sm:p-7">
           <p class="font-poppins text-role-section-heading font-semibold">
             {{ props.name || 'Event name' }}
           </p>

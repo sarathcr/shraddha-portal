@@ -2,7 +2,7 @@
 import { AppToast, PageLayout } from '@/shared/components'
 import MonthlyCollectionSettings from '../components/MonthlyCollectionSettings.vue'
 
-/** Settings › General: a stack of setting accordions; more can be added as siblings */
+/** Settings › General: setting sections inside one panel */
 </script>
 
 <template>
@@ -12,11 +12,7 @@ import MonthlyCollectionSettings from '../components/MonthlyCollectionSettings.v
       class="rounded-shr-12 border border-neutral-border bg-neutral-surface p-shr-lg"
       data-testid="settings-panel"
     >
-      <div
-        class="overflow-hidden rounded-shr-12 border border-neutral-divider divide-y divide-neutral-divider"
-      >
-        <MonthlyCollectionSettings />
-      </div>
+      <MonthlyCollectionSettings />
     </div>
   </PageLayout>
 </template>

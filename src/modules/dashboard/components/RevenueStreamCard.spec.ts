@@ -53,6 +53,6 @@ describe('RevenueStreamCard', () => {
       props: { trend: { months: [] }, status: 'empty' },
       global: { plugins: [PrimeVue] },
     })
-    expect(wrapper.text()).toContain('No financial activity yet')
+    expect(wrapper.text()).toContain('No records found')
   })
 })

@@ -4,7 +4,8 @@ export interface FundCollectionUser {
   id: string
   name: string
   email: string
-  role?: string
+  /** The API currently returns null */
+  role?: string | null
   /** The fund group the user belongs to; a user belongs to at most one. Absent means unassigned */
   fundGroupId?: string | null
 }

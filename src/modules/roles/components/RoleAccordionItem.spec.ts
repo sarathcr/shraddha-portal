@@ -6,6 +6,7 @@ import {
   AppToggleSwitch,
   PermissionModuleCard,
   RecordActionMenu,
+  TruncatedText,
 } from '@/shared/components'
 import type { Role } from '@/modules/roles/types/role.types'
 import RoleAccordionItem from './RoleAccordionItem.vue'
@@ -48,6 +49,16 @@ const mountItem = (
   })
 
 describe('RoleAccordionItem', () => {
+  it('cuts a long description to one line, leaving the full text to the tooltip', async () => {
+    const wrapper = mountItem('Editor')
+    const description = () => wrapper.getComponent(TruncatedText)
+    expect(description().text()).toBe('No description provided.')
+    const long = 'Manages every portal page. '.repeat(20).trim()
+    await wrapper.setProps({ role: { ...role('Editor'), description: long } })
+    expect(description().props()).toMatchObject({ text: long, maxWidth: 'min(100%, 28rem)' })
+    expect(description().classes()).toContain('truncate')
+  })
+
   it('locks the Super Admin role: Edit and Delete disabled, status and permissions read-only', () => {
     const wrapper = mountItem('Super Admin')
     const menu = wrapper.findComponent(RecordActionMenu)

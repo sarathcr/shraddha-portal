@@ -7,7 +7,14 @@ import RequestListView from './RequestListView.vue'
 import { LIST_STUBS } from './listSpecStubs'
 import { REQUEST_STATUS_TABS } from '@/modules/request-management/utils/statusTabs'
 import { requestService } from '@/modules/request-management/services/requestService'
+import { requestTypeService } from '@/modules/request-types/services/requestTypeService'
 import { approvalService } from '@/modules/request-management/services/approvalService'
+import {
+  NO_PRESIDENT_MESSAGE,
+  TYPES_AND_COMMITTEE_REQUIRED_NOTE,
+  TYPES_REQUIRED_NOTE,
+  VERIFY_FAILED_MESSAGE,
+} from '@/modules/request-management/composables/useRequestEligibility'
 import { flushPromises, makeHttpError, makeRequest } from '@/test/requestFactories'
 
 const mockPush = vi.fn()
@@ -46,6 +53,12 @@ const rows = [
   }),
 ]
 
+const requestTypes = (...active: boolean[]) =>
+  ({
+    items: active.map((isActive, id) => ({ id, name: `Type ${id}`, isActive })),
+    totalRecords: active.length,
+  }) as unknown as Awaited<ReturnType<typeof requestTypeService.list>>
+
 const firstPage = (filterMap = {}) => ({ pageNumber: 1, pageSize: 10, filterMap })
 
 describe('RequestListView.vue', () => {
@@ -58,10 +71,25 @@ describe('RequestListView.vue', () => {
     mockUserRoles.value = ['Admin']
     mockPush.mockReset()
     mockAddToast.mockReset()
+    vi.spyOn(requestTypeService, 'list').mockResolvedValue(requestTypes(true))
     getMyRequests = vi
       .spyOn(requestService, 'getMyRequests')
       .mockResolvedValue({ items: rows, totalRecords: 25 })
+    mockRequirements()
   })
+
+  const flow = {
+    stageName: 'Committee President',
+    president: { userId: 1, name: 'Pat', email: 'pat@example.com', department: '' },
+  }
+
+  function mockRequirements({ president = true, types = true } = {}) {
+    vi.spyOn(requestService, 'getDefaultFlow').mockResolvedValue(president ? flow : null)
+    vi.spyOn(requestTypeService, 'list').mockResolvedValue({
+      items: types ? [{ id: '1', name: 'Fund', isActive: true }] : [],
+      totalRecords: types ? 1 : 0,
+    } as Awaited<ReturnType<typeof requestTypeService.list>>)
+  }
 
   async function createWrapper() {
     const wrapper = mount(RequestListView, {
@@ -302,11 +330,10 @@ describe('RequestListView.vue', () => {
 
     it('shows card skeletons while the list is loading', async () => {
       let resolve!: (value: { items: typeof rows; totalRecords: number }) => void
+      const wrapper = await createCardWrapper()
       getMyRequests.mockImplementation(() => new Promise((r) => (resolve = r)))
-      const wrapper = mount(RequestListView, {
-        global: { plugins: [PrimeVue], stubs: LIST_STUBS },
-      })
-      await wrapper.find('[data-testid="view-mode-card"]').trigger('click')
+      await wrapper.findComponent({ name: 'AppTabs' }).vm.$emit('update:value', 'Approved')
+      await flushPromises()
 
       expect(wrapper.findAll('[data-testid="app-card-skeleton"]')).toHaveLength(3)
       expect(wrapper.find('[data-testid="empty-requests-state"]').exists()).toBe(false)
@@ -325,6 +352,62 @@ describe('RequestListView.vue', () => {
     expect(wrapper.find('[data-testid="filter-requester-select"]').exists()).toBe(false)
   })
 
+  it('hides the search and requester filter when there are no requests', async () => {
+    getMyRequests.mockResolvedValue({ items: [], totalRecords: 0 })
+    const wrapper = await createWrapper()
+    expect(wrapper.find('#request-search-input').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="filter-requester-select"]').exists()).toBe(false)
+  })
+
+  it('keeps the search and requester filter when a status tab has no requests', async () => {
+    const wrapper = await createWrapper()
+    getMyRequests.mockResolvedValue({ items: [], totalRecords: 0 })
+    await wrapper.findComponent({ name: 'AppTabs' }).vm.$emit('update:value', 'Approved')
+    await flushPromises()
+    expect(wrapper.find('#request-search-input').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="filter-requester-select"]').exists()).toBe(true)
+  })
+
+  const createButton = (wrapper: Awaited<ReturnType<typeof createWrapper>>) =>
+    wrapper.find('[data-testid="create-request-btn"]')
+
+  it('enables New Request when a President and request types exist', async () => {
+    const wrapper = await createWrapper()
+    expect(createButton(wrapper).attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-testid="request-eligibility-note"]').exists()).toBe(false)
+  })
+
+  it('disables New Request with a note when there is no President', async () => {
+    mockRequirements({ president: false, types: true })
+    const wrapper = await createWrapper()
+    expect(createButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="request-eligibility-note"]').text()).toContain(
+      NO_PRESIDENT_MESSAGE,
+    )
+  })
+
+  it.each([
+    [true, 'only request types are missing'],
+    [false, 'a President and request types are missing'],
+  ])('shows a single note when %s', async (president) => {
+    mockRequirements({ president, types: false })
+    const wrapper = await createWrapper()
+    expect(createButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="request-eligibility-note"]').exists()).toBe(false)
+    const notes = wrapper.findAll('[data-testid="no-request-types-note"]')
+    expect(notes).toHaveLength(1)
+    expect(notes[0].text()).toBe(
+      president ? TYPES_REQUIRED_NOTE : TYPES_AND_COMMITTEE_REQUIRED_NOTE,
+    )
+  })
+
+  it('disables New Request when the requirements cannot be verified', async () => {
+    vi.spyOn(requestService, 'getDefaultFlow').mockRejectedValue(makeHttpError(500, 'Down'))
+    const wrapper = await createWrapper()
+    expect(createButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain(VERIFY_FAILED_MESSAGE)
+  })
+
   it('hides the New Request button without create permission', async () => {
     mockCanCreate.value = false
     const wrapper = mount(RequestListView, {
@@ -341,12 +424,69 @@ describe('RequestListView.vue', () => {
 
     expect(wrapper.find('[data-testid="empty-requests-state"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="requests-error-state"]').exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'NoData' }).props()).toMatchObject({
-      title: 'No records found',
-    })
-    expect(wrapper.findComponent({ name: 'NoData' }).props()).not.toHaveProperty('description')
+    expect(wrapper.findComponent({ name: 'NoData' }).text()).toBe('No records found')
     expect(wrapper.find('[data-testid="empty-create-request-btn"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="create-request-btn"]').exists()).toBe(true)
+  })
+
+  it('disables the status tabs except All only when no requests exist', async () => {
+    const disabledTabs = (wrapper: Awaited<ReturnType<typeof createWrapper>>) =>
+      REQUEST_STATUS_TABS.filter(
+        (tab) => wrapper.get(`[data-testid="${tab.testId}"]`).attributes('disabled') !== undefined,
+      ).map((tab) => tab.value)
+    expect(disabledTabs(await createWrapper())).toEqual([])
+    setActivePinia(createPinia())
+    getMyRequests.mockResolvedValue({ items: [], totalRecords: 0 })
+    expect(disabledTabs(await createWrapper())).toEqual([
+      'Pending',
+      'ConcernRaised',
+      'Approved',
+      'Cancelled',
+    ])
+  })
+
+  it('hides search and requester and disables the toggle when no requests exist', async () => {
+    getMyRequests.mockResolvedValue({ items: [], totalRecords: 0 })
+    const wrapper = await createWrapper()
+    expect(wrapper.find('[data-testid="request-search-input"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="filter-requester-select"]').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'ViewModeToggle' }).props('disabled')).toBe(true)
+    // The first request can still be created
+    expect(wrapper.find('[data-testid="create-request-btn"]').attributes('disabled')).toBe(
+      undefined,
+    )
+    expect(wrapper.find('[data-testid="no-request-types-note"]').exists()).toBe(false)
+  })
+
+  it('keeps the toolbar when only the chosen status has no requests', async () => {
+    const wrapper = await createWrapper()
+    getMyRequests.mockResolvedValue({ items: [], totalRecords: 0 })
+    await wrapper.findComponent({ name: 'AppTabs' }).vm.$emit('update:value', 'Approved')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="empty-requests-state"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="request-search-input"]').exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'ViewModeToggle' }).props('disabled')).toBe(false)
+  })
+
+  it.each([
+    ['no request types exist', []],
+    ['every request type is inactive', [false, false]],
+  ])('disables New Request with a message when %s', async (_case, active) => {
+    vi.mocked(requestTypeService.list).mockResolvedValue(requestTypes(...active))
+    const wrapper = await createWrapper()
+    expect(wrapper.find('[data-testid="create-request-btn"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="no-request-types-note"]').text()).toBe(
+      'An active request type is required to create a request.',
+    )
+  })
+
+  it('leaves New Request enabled when the request types cannot be loaded', async () => {
+    vi.mocked(requestTypeService.list).mockRejectedValue(new Error('Down'))
+    const wrapper = await createWrapper()
+    expect(wrapper.find('[data-testid="create-request-btn"]').attributes('disabled')).toBe(
+      undefined,
+    )
+    expect(wrapper.find('[data-testid="no-request-types-note"]').exists()).toBe(false)
   })
 
   it('shows an error with Retry instead of the empty state when the load fails', async () => {

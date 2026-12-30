@@ -6,6 +6,7 @@ import {
   AppToggleSwitch,
   PermissionModuleCard,
   RecordActionMenu,
+  TruncatedText,
 } from '@/shared/components'
 import type { Role } from '@/modules/roles/types/role.types'
 import { getPermissionOptions } from '../composables/useRolePermissionsDraft'
@@ -119,11 +120,12 @@ const onStatusChange = async (value: boolean): Promise<void> => {
       >
         {{ role.roleName }}
       </span>
-      <span
-        class="max-w-full rounded-shr-pill bg-neutral-background px-shr-sm py-shr-xs font-poppins text-role-label font-normal text-neutral-text-secondary"
-      >
-        {{ role.description || 'No description provided.' }}
-      </span>
+      <TruncatedText
+        :text="role.description?.trim() || 'No description provided.'"
+        max-width="min(100%, 28rem)"
+        class="rounded-shr-pill bg-neutral-background px-shr-sm py-shr-xs font-poppins text-role-label font-normal text-neutral-text-secondary"
+        data-testid="role-description"
+      />
     </template>
 
     <template #actions>
@@ -150,7 +152,7 @@ const onStatusChange = async (value: boolean): Promise<void> => {
 
     <div class="mb-shr-md flex flex-wrap items-center justify-between gap-shr-sm">
       <div>
-        <h3 class="font-poppins text-role-label text-neutral-text">Permissions</h3>
+        <h3 class="font-poppins text-role-label font-semibold text-neutral-text">Permissions</h3>
       </div>
       <AppButton
         v-if="canEditRole"
@@ -194,9 +196,6 @@ const onStatusChange = async (value: boolean): Promise<void> => {
         <div class="mb-shr-sm flex items-center justify-between gap-2">
           <h4 class="font-poppins text-role-label font-semibold text-neutral-text">
             {{ group.parent.moduleName }}
-            <span class="ml-1 font-normal text-neutral-text-muted">
-              ({{ group.children.length }} sub-module{{ group.children.length > 1 ? 's' : '' }})
-            </span>
           </h4>
         </div>
         <div class="grid grid-cols-1 gap-shr-md sm:grid-cols-2 xl:grid-cols-3">

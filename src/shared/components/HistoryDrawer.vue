@@ -182,13 +182,7 @@ const subjectLabel = computed((): string => SUBJECT_LABELS[props.subject?.kind ?
           </div>
         </div>
       </template>
-      <NoData
-        v-else
-        bordered
-        icon="pi pi-history"
-        title="No history yet"
-        data-testid="history-empty"
-      />
+      <NoData v-else bordered data-testid="history-empty" />
     </div>
   </AppDrawer>
 </template>

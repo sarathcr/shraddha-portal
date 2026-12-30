@@ -10,7 +10,7 @@ const props = withDefaults(
     showAction?: boolean
   }>(),
   {
-    title: 'No Data Available',
+    title: 'No records found',
     icon: 'pi pi-inbox',
     actionLabel: '',
     actionIcon: 'pi pi-plus',

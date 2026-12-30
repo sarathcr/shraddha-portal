@@ -41,7 +41,7 @@ const range = (t: DashboardTournamentDto): string =>
     class="w-full"
     data-testid="tournaments-coming-soon"
   >
-    <NoData size="sm" icon="pi pi-trophy" title="Coming Soon" />
+    <NoData size="sm" icon="pi pi-clock" title="Coming Soon" />
   </SectionCard>
 
   <DashboardWidget
@@ -50,8 +50,6 @@ const range = (t: DashboardTournamentDto): string =>
     description="Championship progression and participant engagement"
     :status="status"
     :error="error"
-    empty-title="No tournaments yet"
-    empty-icon="pi pi-trophy"
     @retry="$emit('retry')"
   >
     <ul class="flex flex-col gap-shr-md">

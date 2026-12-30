@@ -76,17 +76,25 @@ describe('filterAllowedCommitteeUsers', () => {
   })
 })
 
+describe('filterAllowedCommitteeUsers and the Super Admin', () => {
+  it('leaves out the account with id 1, even without a role, and any Super Admin role', () => {
+    const result = filterAllowedCommitteeUsers([
+      { id: '1', userId: '1', name: 'Super Admin' },
+      { id: '2', userId: '2', name: 'Second Admin', roles: [{ role: 'SuperAdmin', roleId: 'r' }] },
+      { id: '11', userId: '11', name: 'Member' },
+    ])
+    expect(result).toEqual([{ label: 'Member', value: '11' }])
+  })
+})
+
 describe('getMissingRequiredRoleNames', () => {
   const roles = (...names: string[]) => names.map((label) => ({ label }))
 
   it.each([
     [['President', 'Secretary', 'Treasurer', 'Executive Committee Member'], []],
     [['President', 'Secretary', 'ExecutiveCommitteeMember'], ['Treasurer']],
-    [
-      ['treasurer', 'PRESIDENT'],
-      ['Secretary', 'Executive Committee Member'],
-    ],
-    [[], ['President', 'Secretary', 'Treasurer', 'Executive Committee Member']],
+    [['treasurer', 'PRESIDENT'], ['Secretary']],
+    [[], ['President', 'Secretary', 'Treasurer']],
   ])('for %j returns %j', (existing, missing) => {
     expect(getMissingRequiredRoleNames(roles(...existing))).toEqual(missing)
   })

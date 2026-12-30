@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { AppButton } from '@/shared/components'
 
-defineProps<{
-  message: string
-  testId: string
-}>()
+withDefaults(
+  defineProps<{
+    message: string
+    testId: string
+    showRetry?: boolean
+  }>(),
+  { showRetry: true },
+)
 
 const emit = defineEmits<{
   (e: 'retry'): void
@@ -18,8 +22,14 @@ const emit = defineEmits<{
     role="alert"
   >
     <i class="pi pi-exclamation-triangle text-3xl text-semantic-error mb-3" aria-hidden="true"></i>
-    <p class="font-poppins text-role-body text-neutral-text-muted max-w-sm mb-4">{{ message }}</p>
+    <p
+      class="font-poppins text-role-body text-neutral-text-muted max-w-sm"
+      :class="{ 'mb-4': showRetry }"
+    >
+      {{ message }}
+    </p>
     <AppButton
+      v-if="showRetry"
       :data-testid="`${testId}-retry`"
       label="Retry"
       icon="pi pi-refresh"

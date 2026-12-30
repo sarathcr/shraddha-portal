@@ -149,6 +149,14 @@ const createMainItems = (navigate: NavigateFn): MenuItem[] => [
 const createAdminItems = (navigate: NavigateFn): MenuItem[] => [
   createFinanceItem(navigate),
   {
+    label: 'Birthday',
+    icon: 'pi pi-gift',
+    moduleId: MODULE_IDS.BirthdayEvents,
+    permission: 'READ',
+    to: '/admin/birthday',
+    command: () => navigate('/admin/birthday'),
+  },
+  {
     label: 'Feedbacks',
     icon: 'pi pi-comments',
     moduleId: MODULE_IDS.Feedbacks,

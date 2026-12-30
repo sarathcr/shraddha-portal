@@ -2,6 +2,7 @@ import { computed, watch, onMounted, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useAuthStore } from '@/core/auth/authStore'
+import { useHasList } from '@/shared/composables/useHasList'
 import type { ColumnDef } from '@/shared/types/baseTable.types'
 import type { RequestDto } from '@/modules/request-management/types/request.types'
 import { useRequestStore } from '@/modules/request-management/stores/requestStore'
@@ -67,8 +68,18 @@ export function useApprovalList() {
     void switcher.loadSwitcher()
   })
 
+  const hasList = useHasList({
+    isSettled: () => !loading.value && !error.value,
+    isEmpty: () => visible.value.length === 0 && visibleTotal.value === 0,
+    isFiltered: () =>
+      Boolean(list.searchQuery.value.trim()) ||
+      list.selectedStatus.value !== 'All' ||
+      list.selectedRequester.value !== 'All',
+  })
+
   return {
     ...list,
+    hasList,
     approvals,
     loading,
     error,

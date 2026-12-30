@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displayRoles, roleBadgeTone } from './roleBadge'
+import { displayRoles, roleBadgeTone, isOnlyNormalUser } from './roleBadge'
 
 describe('roleBadgeTone', () => {
   it.each([
@@ -46,4 +46,15 @@ describe('displayRoles', () => {
       { roleId: '1', role: 'Normal User' },
     ])
   })
+})
+
+describe('isOnlyNormalUser', () => {
+  it.each([
+    [['Normal User'], true],
+    [['NormalUser', 'normal user'], true],
+    [[], true],
+    [['Normal User', 'President'], false],
+    [['Normal User, President'], false],
+    [['Admin'], false],
+  ])('%j is %s', (roles, expected) => expect(isOnlyNormalUser(roles)).toBe(expected))
 })

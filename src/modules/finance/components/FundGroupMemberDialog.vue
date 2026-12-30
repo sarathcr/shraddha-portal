@@ -70,7 +70,7 @@ const update = (changes: Partial<MemberForm>): void => {
       >
         {{ NO_SELECTABLE_USERS }}
       </p>
-      <AppFloatLabel v-else variant="on" class="w-full">
+      <AppFloatLabel v-if="mode === 'edit'" variant="on" class="w-full">
         <AppInputText id="memberName" :modelValue="memberName" class="w-full" readonly />
         <label for="memberName">Member</label>
       </AppFloatLabel>

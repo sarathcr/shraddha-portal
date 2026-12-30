@@ -7,7 +7,7 @@ import {
   AppCardGrid,
   BadgeOverflowList,
   BaseTable,
-  EmptyState,
+  NoData,
 } from '@/shared/components'
 import type { ViewMode } from '@/shared/components/ViewModeToggle.vue'
 import ListErrorState from '@/modules/request-management/components/ListErrorState.vue'
@@ -34,9 +34,7 @@ const COLUMNS = [
 
 const router = useRouter()
 const route = useRoute()
-const { months, loading, error, fetch } = useMonthlyContributions(
-  computed(() => props.committee.id),
-)
+const { months, loading, error } = useMonthlyContributions(computed(() => props.committee.id))
 
 const rows = computed(() =>
   months.value.map((month) => ({
@@ -65,13 +63,9 @@ const openMonth = async (month: Pick<MonthlyContributionSummaryDto, 'month'>): P
 <template>
   <ListingActions :view="view" @update:view="(next) => emit('update:view', next)" />
 
-  <ListErrorState v-if="error" :message="error" test-id="monthly-error" @retry="fetch" />
+  <ListErrorState v-if="error" :message="error" test-id="monthly-error" :showRetry="false" />
 
-  <EmptyState
-    v-else-if="!loading && months.length === 0"
-    title="No months to show yet"
-    icon="pi pi-calendar"
-  />
+  <NoData v-else-if="!loading && months.length === 0" />
 
   <BaseTable
     v-else-if="view === 'table'"

@@ -114,10 +114,13 @@ const createEventsListRuntime = (
   router: ReturnType<typeof useRouter>,
 ) => {
   const permissions = useModulePermissions(MODULE_IDS.Events)
+  const readOnlyUser =
+    !permissions.canCreate.value && !permissions.canUpdate.value && !permissions.canDelete.value
   const state = createViewState()
   const routeContext = resolveRouteContext(route)
   const eventsState = useEvents(
     routeContext.eventTypeId ? { eventTypeId: routeContext.eventTypeId } : {},
+    { readOnly: readOnlyUser },
   )
   const eventFormList = useEventFormList()
 

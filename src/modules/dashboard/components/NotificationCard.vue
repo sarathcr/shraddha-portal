@@ -4,11 +4,8 @@ import { useRouter } from 'vue-router'
 import { AppButton } from '@/shared/components'
 import DashboardWidget from './DashboardWidget.vue'
 import { formatDateTime } from '@/shared/utils/dateUtils'
-import type {
-  DashboardActivityDto,
-  DashboardActivityType,
-  WidgetStatus,
-} from '../types/dashboard.types'
+import { activityDisplay } from '../utils/activityDisplay'
+import type { DashboardActivityDto, WidgetStatus } from '../types/dashboard.types'
 
 const props = withDefaults(
   defineProps<{
@@ -24,14 +21,6 @@ defineEmits<{ (e: 'retry'): void }>()
 
 const router = useRouter()
 const viewAll = (): void => void router.push('/activities')
-
-const ICONS: Record<DashboardActivityType, { icon: string; tone: string }> = {
-  request: { icon: 'pi pi-wallet', tone: 'bg-amber-50 text-amber-700' },
-  approval: { icon: 'pi pi-check-circle', tone: 'bg-green-50 text-semantic-success' },
-  member: { icon: 'pi pi-user-plus', tone: 'bg-brand-primary-light text-brand-primary' },
-  fund: { icon: 'pi pi-money-bill', tone: 'bg-green-50 text-semantic-success' },
-  event: { icon: 'pi pi-calendar', tone: 'bg-brand-primary-light text-brand-primary' },
-}
 
 const dayKey = (date: Date): string => date.toDateString()
 
@@ -66,8 +55,6 @@ const groups = computed(() =>
     description="Latest requests, approvals and updates"
     :status="status"
     :error="error"
-    empty-title="No recent activity"
-    empty-icon="pi pi-bell"
     @retry="$emit('retry')"
   >
     <template v-if="canViewAll" #actions>
@@ -89,10 +76,10 @@ const groups = computed(() =>
           <li v-for="item in group.items" :key="item.id" class="flex items-start gap-shr-md">
             <span
               class="flex size-8 shrink-0 items-center justify-center rounded-shr-8"
-              :class="ICONS[item.type].tone"
+              :class="activityDisplay(item.type).iconClass"
               aria-hidden="true"
             >
-              <i :class="ICONS[item.type].icon" class="text-role-label"></i>
+              <i :class="activityDisplay(item.type).icon" class="text-role-label"></i>
             </span>
             <div class="flex min-w-0 flex-col gap-0.5">
               <p class="text-role-label font-medium text-neutral-text">{{ item.title }}</p>

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
-import { AppAlert, AppButton, AppSkeleton, AppStatCard } from '@/shared/components'
+import { AppAlert, AppSkeleton, AppStatCard } from '@/shared/components'
 import { useCommitteeSummary } from '../composables/useCommitteeSummary'
 import { formatRupees } from '../utils/collectionDisplay'
 
 /** Monthly, Voluntary and Total Collected for the selected committee year */
 const props = defineProps<{ committeeId: string | null }>()
 
-const { summary, loading, error, load } = useCommitteeSummary(toRef(props, 'committeeId'))
+const { summary, loading, error } = useCommitteeSummary(toRef(props, 'committeeId'))
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`
 
@@ -50,17 +50,7 @@ const cards = computed(() => {
     title="Unable to load the summary"
     :message="error"
     data-testid="summary-error"
-  >
-    <template #actions>
-      <AppButton
-        label="Retry"
-        icon="pi pi-refresh"
-        variant="secondary"
-        size="small"
-        @click="load"
-      />
-    </template>
-  </AppAlert>
+  />
   <div
     v-else
     class="grid grid-cols-1 gap-shr-md sm:grid-cols-2 lg:grid-cols-3"

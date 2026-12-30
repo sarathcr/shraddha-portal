@@ -21,7 +21,6 @@ import CommitteeAccordionItem from '../components/CommitteeAccordionItem.vue'
 import { filterCommittees } from '../utils/committeeList'
 import { useCommittee } from '../composables/useCommitte'
 import { useCommitteeEligibility } from '../composables/useCommitteeEligibility'
-import { useRouter } from 'vue-router'
 import { useHistory } from '@/shared/composables/useHistory'
 import type { HistorySubject } from '@/shared/types/history.types'
 import { formatDate, parseDDMMYYYY } from '@/shared/utils/dateUtils'
@@ -30,13 +29,11 @@ import { useModulePermissions } from '@/shared/composables/useModulePermissions'
 
 const MODULE_ID = MODULE_IDS.Committee
 
-const { canCreate, canUpdate, canDelete, canRead } = useModulePermissions(MODULE_ID)
+const { canCreate, canUpdate, canDelete } = useModulePermissions(MODULE_ID)
 const canViewHistory = computed(() => canCreate.value || canUpdate.value || canDelete.value)
-const { isEligible, eligibilityMessages } = useCommitteeEligibility(canCreate)
+const { isEligible, eligibilityMessage } = useCommitteeEligibility(canCreate)
 
 const { isLoading, committee, fetchInitialData, loadCommittees, handleDelete } = useCommittee()
-
-const router = useRouter()
 
 const userFormDialogVisible = ref(false)
 const committeeToDelete = ref<Committee | null>(null)
@@ -86,10 +83,6 @@ const hasOtherActive = computed(() =>
   committee.value.some((c) => c.isActive && c.id !== selectedCommittee.value?.id),
 )
 
-const handleViewCommittee = async (row: { id: string }): Promise<void> => {
-  await router.push(`/admin/committe/${row.id}`)
-}
-
 const handleDeleteConfirmation = (row: Committee): void => {
   committeeToDelete.value = row
   deleteDialogVisible.value = true
@@ -138,6 +131,16 @@ watch(searchQuery, (value) => {
 })
 const expandedIds = ref<string[]>([])
 const visibleCommittees = computed(() => filterCommittees(committee.value, searchTerm.value))
+
+// Hidden when there are no committees; an empty search result or a reload leaves it as it is
+const showSearch = ref(false)
+watch(
+  [() => committee.value.length, isLoading, searchTerm],
+  ([count, loading, term]) => {
+    if (!loading && !term.trim()) showSearch.value = count > 0
+  },
+  { immediate: true },
+)
 
 const toggleExpanded = (id: string): void => {
   expandedIds.value = expandedIds.value.includes(id)
@@ -196,9 +199,11 @@ onMounted(async () => {
         class="w-full overflow-hidden rounded-shr-12 border border-neutral-divider bg-neutral-surface shadow-shr-subtle"
       >
         <header
+          v-if="showSearch || canCreate"
           class="flex min-h-[72px] flex-wrap items-center justify-between gap-shr-md border-b border-neutral-divider bg-neutral-surface p-4 sm:px-6 sm:py-4"
         >
           <TableSearch
+            v-if="showSearch"
             v-model="searchQuery"
             input-id="committee-search"
             placeholder="Search by year or name"
@@ -208,19 +213,17 @@ onMounted(async () => {
             v-if="canCreate"
             label="New Committee"
             icon="pi pi-plus"
+            class="ml-auto"
             :disabled="!isEligible"
             @click="openCreateDialog"
           />
-          <template v-if="canCreate">
-            <AppAlert
-              v-for="message in eligibilityMessages"
-              :key="message"
-              tone="info"
-              :message="message"
-              class="w-full"
-              data-testid="committee-eligibility-note"
-            />
-          </template>
+          <AppAlert
+            v-if="canCreate && eligibilityMessage"
+            tone="info"
+            :message="eligibilityMessage"
+            class="w-full"
+            data-testid="committee-eligibility-note"
+          />
         </header>
         <div v-if="isLoading" class="p-4 space-y-3" role="status" aria-live="polite">
           <span class="sr-only">Loading committees…</span>
@@ -238,12 +241,10 @@ onMounted(async () => {
             :expanded="expandedIds.includes(item.id)"
             :canUpdate="canUpdate"
             :canDelete="canDelete"
-            :canView="canRead"
             :canViewHistory="canViewHistory"
             @toggle="toggleExpanded"
             @edit="handleEditCommittee"
             @delete="handleDeleteConfirmation"
-            @view="handleViewCommittee"
             @history="showHistoryDrawer"
           />
         </div>
@@ -252,7 +253,7 @@ onMounted(async () => {
           variant="no-results"
           title="No matching committees found"
         />
-        <NoData v-else icon="pi pi-users" title="No committees found" />
+        <NoData v-else />
       </section>
       <HistoryDrawer
         v-model:visible="historyDrawerVisible"

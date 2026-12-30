@@ -49,7 +49,7 @@ export function useCommitteeFormData(props: CommitteeFormProps, emit: CommitteeF
   const roleError = ref<string | null>(null)
   const isEditMode = ref(!!props.committee?.id)
   const { handleSubmit } = useForm<CommitteeFormData>({
-    validationSchema: committeeSchema(isEditMode.value, props.otherPeriods ?? []),
+    validationSchema: committeeSchema(props.otherPeriods ?? []),
   })
   const { value: startDate, errorMessage: startDateError } = useField<Date | null>('startDate')
   const {
